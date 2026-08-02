@@ -10,15 +10,17 @@ Cross-platform:
 Usage:
     python portcheck.py <port>
     python portcheck.py -p <port>
-    python portcheck.py          # prints usage, then lists ALL in-use ports
+    python portcheck.py               # prints usage, then lists ALL in-use ports
+    python portcheck.py --json        # lists ALL in-use ports as JSON
+    python portcheck.py <port> --json # single port result as JSON
 
-Examples:
-    python portcheck.py 2026
-    python portcheck.py 443
-    python portcheck.py          # no arg -> usage + full port list
+Add `--json` (or `-j`) to any invocation to get machine-readable output
+(UTF-8, pretty-printed). For a single port, exit code is 0 when a process
+is found and 1 when nothing uses the port (handy for scripting).
 
 No third-party packages required.
 """
+import json
 import re
 import subprocess
 import sys
@@ -98,7 +100,7 @@ def pid_to_name_windows(pid):
 
 
 def list_all_ports_windows():
-    """Print every port currently in use (TCP + UDP) on Windows."""
+    """Return every port currently in use (TCP + UDP) on Windows as rows."""
     out = _run(["netstat", "-ano"])
     rows = []
     seen = set()
@@ -124,12 +126,8 @@ def list_all_ports_windows():
             continue
         seen.add(key)
         rows.append((proto, ip, port, pid))
-
-    if not rows:
-        print("No active ports found.")
-        return
     rows.sort(key=lambda r: (int(r[2]) if r[2].isdigit() else 0, r[0], r[1]))
-    _print_rows(rows, {})
+    return rows
 
 
 # --------------------------------------------------------------------------
@@ -168,10 +166,9 @@ def pid_to_name_mac(pid):
 
 
 def list_all_ports_mac():
-    """Print every listening port (TCP) and bound port (UDP) on macOS."""
+    """Return every listening port (TCP) and bound port (UDP) on macOS as rows."""
     rows = []
     seen = set()
-    name_cache = {}
     for proto in ("TCP", "UDP"):
         if proto == "TCP":
             out = _run(["lsof", "-nP", "-iTCP", "-sTCP:LISTEN"])
@@ -197,15 +194,9 @@ def list_all_ports_mac():
             if key in seen:
                 continue
             seen.add(key)
-            if pid not in name_cache:
-                name_cache[pid] = parts[0]
             rows.append((proto, ip, port, pid))
-
-    if not rows:
-        print("No active ports found.")
-        return
     rows.sort(key=lambda r: (int(r[2]) if r[2].isdigit() else 0, r[0], r[1]))
-    _print_rows(rows, name_cache)
+    return rows
 
 
 # --------------------------------------------------------------------------
@@ -264,42 +255,55 @@ def pid_to_name_linux(pid):
 
 
 def list_all_ports_linux():
-    """Print every listening port (TCP) and bound port (UDP) on Linux."""
+    """Return every listening port (TCP) and bound port (UDP) on Linux as rows."""
     rows = []
     seen = set()
-    name_cache = {}
-    for netid, ip, p, pid, name in _iter_ss(_run(["ss", "-tulnp"])):
+    for netid, ip, p, pid, _name in _iter_ss(_run(["ss", "-tulnp"])):
         proto = netid.upper()
         key = (proto, ip, p, pid)
         if key in seen:
             continue
         seen.add(key)
-        if name:
-            name_cache[pid] = name
         rows.append((proto, ip, p, pid))
-
-    if not rows:
-        print("No active ports found.")
-        return
     rows.sort(key=lambda r: (int(r[2]) if r[2].isdigit() else 0, r[0], r[1]))
-    _print_rows(rows, name_cache)
+    return rows
 
 
 # --------------------------------------------------------------------------
 # Shared helpers / dispatch
 # --------------------------------------------------------------------------
-def _print_rows(rows, name_cache):
+def _print_rows(rows):
     """Render the (proto, ip, port, pid) rows with resolved process names."""
     print("")
     print("{0:<6} {1:<22} {2:<8} {3:<10} {4}".format(
         "Proto", "LocalAddress", "Port", "PID", "Process"))
     print("-" * 64)
+    name_cache = {}
     for proto, ip, port, pid in rows:
         name = name_cache.get(pid)
         if name is None:
             name = pid_to_name(pid)
             name_cache[pid] = name
         print("{0:<6} {1:<22} {2:<8} {3:<10} {4}".format(proto, ip, port, pid, name))
+
+
+def _rows_to_entries(rows):
+    """Convert (proto, ip, port, pid) rows into resolved JSON-friendly dicts."""
+    name_cache = {}
+    entries = []
+    for proto, ip, port, pid in rows:
+        name = name_cache.get(pid)
+        if name is None:
+            name = pid_to_name(pid)
+            name_cache[pid] = name
+        entries.append({
+            "proto": proto,
+            "address": ip,
+            "port": int(port) if port.isdigit() else port,
+            "pid": pid,
+            "process": name,
+        })
+    return entries
 
 
 def find_pids_for_port(port):
@@ -322,28 +326,72 @@ def pid_to_name(pid):
     return "unknown"
 
 
-def list_all_ports():
+def query_port(port):
+    """Return a JSON-friendly dict for a single port lookup."""
+    pids = find_pids_for_port(port)
+    return {
+        "port": port,
+        "found": bool(pids),
+        "processes": [
+            {"pid": p, "name": pid_to_name(p)} for p in sorted(pids)
+        ],
+    }
+
+
+def collect_all_ports():
+    """Return (rows, os_name) for all in-use ports on the current platform."""
     if IS_WINDOWS:
-        list_all_ports_windows()
-    elif IS_MACOS:
-        list_all_ports_mac()
-    elif IS_LINUX:
-        list_all_ports_linux()
+        return list_all_ports_windows(), "windows"
+    if IS_MACOS:
+        return list_all_ports_mac(), "macos"
+    if IS_LINUX:
+        return list_all_ports_linux(), "linux"
+    return [], "unsupported"
+
+
+def list_all_ports(json_out=False):
+    rows, os_name = collect_all_ports()
+    if os_name == "unsupported":
+        msg = "[ERROR] unsupported OS: {0} (only Windows, macOS and Linux are supported)".format(sys.platform)
+        if json_out:
+            print(json.dumps({"error": msg}, ensure_ascii=False))
+        else:
+            print(msg)
+        return
+    if json_out:
+        print(json.dumps(_rows_to_entries(rows), ensure_ascii=False, indent=2))
     else:
-        print("[ERROR] unsupported OS: {0} (only Windows, macOS and Linux are supported)".format(sys.platform))
+        if not rows:
+            print("No active ports found.")
+            return
+        _print_rows(rows)
 
 
 def main():
     args = sys.argv[1:]
+    json_out = False
     port = None
-    if len(args) == 1 and args[0].isdigit():
-        port = int(args[0])
-    elif len(args) == 2 and args[0] in ("-p", "--port") and args[1].isdigit():
-        port = int(args[1])
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in ("--json", "-j"):
+            json_out = True
+        elif a in ("-p", "--port"):
+            if i + 1 < len(args) and args[i + 1].isdigit():
+                port = int(args[i + 1])
+                i += 1
+        elif a.isdigit():
+            port = int(a)
+        i += 1
 
     if port is None:
+        if json_out:
+            list_all_ports(json_out=True)
+            sys.exit(0)
         print("Usage: python portcheck.py <port>")
         print("       python portcheck.py -p <port>")
+        print("       python portcheck.py --json          # all ports as JSON")
+        print("       python portcheck.py <port> --json   # single port as JSON")
         list_all_ports()
         sys.exit(2)
 
@@ -351,14 +399,16 @@ def main():
         print("[ERROR] port must be between 1 and 65535", file=sys.stderr)
         sys.exit(2)
 
-    pids = find_pids_for_port(port)
-    if not pids:
+    result = query_port(port)
+    if json_out:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        sys.exit(0 if result["found"] else 1)
+    if not result["found"]:
         print("No process is using port {0}.".format(port))
         sys.exit(0)
-
     print("Port {0} is used by:".format(port))
-    for pid in sorted(pids):
-        print("  PID {0:<8} {1}".format(pid, pid_to_name(pid)))
+    for proc in result["processes"]:
+        print("  PID {0:<8} {1}".format(proc["pid"], proc["name"]))
 
 
 if __name__ == "__main__":

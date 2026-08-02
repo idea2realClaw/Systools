@@ -13,6 +13,11 @@ python portcheck.py -p <port>
 
 # 不传参数：打印用法 + 列出全部使用中端口
 python portcheck.py
+
+# JSON 输出（便于脚本解析，UTF-8 美化打印）
+python portcheck.py --json            # 列出全部端口（JSON 数组）
+python portcheck.py <port> --json     # 查单个端口（JSON 对象）
+python portcheck.py -j 2026           # -j 是 --json 的简写
 ```
 
 ### 示例
@@ -36,6 +41,54 @@ TCP    127.0.0.1           2026   6628       python.exe
 TCP    ::                  3737   16664      node
 UDP    0.0.0.0             5353   16296      msedge
 ```
+
+### JSON 输出示例
+
+单端口查询返回对象；未占用时 `found:false` 且**退出码为 1**（方便脚本判断）：
+
+```bash
+$ python portcheck.py 2026 --json
+{
+  "port": 2026,
+  "found": true,
+  "processes": [
+    { "pid": 6628, "name": "python.exe" }
+  ]
+}
+
+# 端口未占用
+$ python portcheck.py 9999 --json; echo "exit=$?"
+{
+  "port": 9999,
+  "found": false,
+  "processes": []
+}
+exit=1
+```
+
+列出全部端口返回数组，每个元素含 `proto / address / port / pid / process`：
+
+```bash
+$ python portcheck.py --json
+[
+  {
+    "proto": "TCP",
+    "address": "127.0.0.1",
+    "port": 2026,
+    "pid": 6628,
+    "process": "python.exe"
+  },
+  {
+    "proto": "TCP",
+    "address": "::",
+    "port": 3737,
+    "pid": 16664,
+    "process": "node"
+  }
+]
+```
+
+> **脚本用法提示**：`--json` 模式下，单端口查询 `found:false` 退出码为 `1`，`found:true` 为 `0`；仅 `--json` 不带端口时输出全部端口数组（退出码 `0`）。
 
 ## 各平台实现
 
