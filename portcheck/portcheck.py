@@ -5,6 +5,7 @@
 Cross-platform:
     - Windows : uses `netstat -ano` for port->PID and `tasklist` for PID->name
     - macOS   : uses `lsof` for port->PID and `ps` for PID->name
+    - Linux   : uses `ss` for port->PID and /proc/<pid>/comm for PID->name
 
 Usage:
     python portcheck.py <port>
@@ -18,11 +19,13 @@ Examples:
 
 No third-party packages required.
 """
+import re
 import subprocess
 import sys
 
 IS_WINDOWS = sys.platform.startswith("win")
 IS_MACOS = sys.platform == "darwin"
+IS_LINUX = sys.platform.startswith("linux")
 
 
 def _run(cmd):
@@ -206,6 +209,83 @@ def list_all_ports_mac():
 
 
 # --------------------------------------------------------------------------
+# Linux backends (ss + /proc)
+# --------------------------------------------------------------------------
+_SS_PID_RE = re.compile(r"pid=(\d+)")
+_SS_NAME_RE = re.compile(r'"([^"]+)"\s*,\s*pid=')
+
+
+def _iter_ss(out):
+    """Yield (netid, ip, port, pid, name) tuples from `ss -tulnp` output."""
+    for line in out.splitlines():
+        if line.startswith("Netid") or line.startswith("State"):
+            continue
+        parts = line.split()
+        if len(parts) < 5:
+            continue
+        netid = parts[0]
+        if netid not in ("tcp", "udp"):
+            continue
+        local = parts[4]
+        m_pid = _SS_PID_RE.search(line)
+        if not m_pid:
+            continue
+        pid = int(m_pid.group(1))
+        m_name = _SS_NAME_RE.search(line)
+        name = m_name.group(1) if m_name else None
+        ip, port = parse_local_address(local)
+        if port is None:
+            continue
+        yield netid, ip, port, pid, name
+
+
+def find_pids_for_port_linux(port):
+    """Return a set of PIDs using `port` (TCP or UDP) via `ss`."""
+    pids = set()
+    target = str(port)
+    for _netid, _ip, p, _pid, _name in _iter_ss(_run(["ss", "-tulnp"])):
+        if p == target:
+            pids.add(_pid)
+    return pids
+
+
+def pid_to_name_linux(pid):
+    """Resolve a PID to its command name via /proc/<pid>/comm, fallback to ps."""
+    try:
+        with open("/proc/{0}/comm".format(pid), "r", encoding="utf-8", errors="ignore") as fh:
+            name = fh.read().strip()
+            if name:
+                return name
+    except OSError:
+        pass
+    out = _run(["ps", "-p", str(pid), "-o", "comm="])
+    name = out.strip()
+    return name if name else "unknown"
+
+
+def list_all_ports_linux():
+    """Print every listening port (TCP) and bound port (UDP) on Linux."""
+    rows = []
+    seen = set()
+    name_cache = {}
+    for netid, ip, p, pid, name in _iter_ss(_run(["ss", "-tulnp"])):
+        proto = netid.upper()
+        key = (proto, ip, p, pid)
+        if key in seen:
+            continue
+        seen.add(key)
+        if name:
+            name_cache[pid] = name
+        rows.append((proto, ip, p, pid))
+
+    if not rows:
+        print("No active ports found.")
+        return
+    rows.sort(key=lambda r: (int(r[2]) if r[2].isdigit() else 0, r[0], r[1]))
+    _print_rows(rows, name_cache)
+
+
+# --------------------------------------------------------------------------
 # Shared helpers / dispatch
 # --------------------------------------------------------------------------
 def _print_rows(rows, name_cache):
@@ -227,6 +307,8 @@ def find_pids_for_port(port):
         return find_pids_for_port_windows(port)
     if IS_MACOS:
         return find_pids_for_port_mac(port)
+    if IS_LINUX:
+        return find_pids_for_port_linux(port)
     return set()
 
 
@@ -235,6 +317,8 @@ def pid_to_name(pid):
         return pid_to_name_windows(pid)
     if IS_MACOS:
         return pid_to_name_mac(pid)
+    if IS_LINUX:
+        return pid_to_name_linux(pid)
     return "unknown"
 
 
@@ -243,8 +327,10 @@ def list_all_ports():
         list_all_ports_windows()
     elif IS_MACOS:
         list_all_ports_mac()
+    elif IS_LINUX:
+        list_all_ports_linux()
     else:
-        print("[ERROR] unsupported OS: {0} (only Windows and macOS are supported)".format(sys.platform))
+        print("[ERROR] unsupported OS: {0} (only Windows, macOS and Linux are supported)".format(sys.platform))
 
 
 def main():
