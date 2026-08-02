@@ -47,6 +47,82 @@ def find_pids_for_port(port):
     return pids
 
 
+def parse_local_address(local):
+    """Return (ip, port) from a netstat local address.
+
+    Handles both IPv4 ('0.0.0.0:2026') and IPv6 ('[::]:2026') forms.
+    Returns (None, None) if the format is unrecognized.
+    """
+    if local.startswith("["):
+        rb = local.rfind("]:")
+        if rb == -1:
+            return None, None
+        ip = local[1:rb]
+        port = local[rb + 2:]
+    else:
+        colon = local.rfind(":")
+        if colon == -1:
+            return None, None
+        ip = local[:colon]
+        port = local[colon + 1:]
+    return ip, port
+
+
+def list_all_ports():
+    """Print every port currently in use (TCP + UDP) with its PID and process name."""
+    try:
+        out = subprocess.run(
+            ["netstat", "-ano"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="ignore",
+        ).stdout
+    except Exception as e:  # pragma: no cover
+        print("[ERROR] failed to run netstat: {0}".format(e), file=sys.stderr)
+        return
+
+    rows = []
+    seen = set()
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) < 4:
+            continue
+        proto = parts[0].upper()
+        if proto not in ("TCP", "UDP"):
+            continue
+        local = parts[1]
+        pid_str = parts[-1]
+        if not pid_str.isdigit():
+            continue
+        pid = int(pid_str)
+        if pid <= 0:
+            continue
+        ip, port = parse_local_address(local)
+        if port is None:
+            continue
+        key = (proto, ip, port, pid)
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append((proto, ip, port, pid))
+
+    if not rows:
+        print("No active ports found.")
+        return
+
+    rows.sort(key=lambda r: (int(r[2]) if r[2].isdigit() else 0, r[0], r[1]))
+
+    name_cache = {}
+    print("")
+    print("{0:<6} {1:<22} {2:<8} {3:<10} {4}".format("Proto", "LocalAddress", "Port", "PID", "Process"))
+    print("-" * 64)
+    for proto, ip, port, pid in rows:
+        if pid not in name_cache:
+            name_cache[pid] = pid_to_name(pid)
+        print("{0:<6} {1:<22} {2:<8} {3:<10} {4}".format(proto, ip, port, pid, name_cache[pid]))
+
+
 def pid_to_name(pid):
     """Resolve a PID to its process image name via tasklist (no external deps)."""
     try:
@@ -79,6 +155,9 @@ def main():
     if port is None:
         print("Usage: python portcheck.py <port>")
         print("       python portcheck.py -p <port>")
+        print("")
+        print("Currently used ports:")
+        list_all_ports()
         sys.exit(2)
 
     if not (1 <= port <= 65535):
