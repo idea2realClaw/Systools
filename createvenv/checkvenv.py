@@ -7,6 +7,10 @@ What it does
      - 'arm'  (arm64 / aarch64 / arm)
      - 'x86'  (amd64 / x86_64 / i386 / i686)
    plus the bitness (32 / 64) and a human label.
+2. Reads the real host CPU model name and rated max clock speed:
+     - Windows -> WMI Win32_Processor
+     - macOS   -> sysctl (machdep.cpu.brand_string + cpufrequency_max)
+     - Linux   -> /proc/cpuinfo (fallback)
 2. Searches the whole system for Python interpreters and reports, for each
    one, its version and architecture.
 3. Recommends the best base interpreter to build a virtualenv from: the
@@ -233,6 +237,62 @@ def detect_system():
 
 
 # --------------------------------------------------------------------------
+# cpu detection
+# --------------------------------------------------------------------------
+def detect_cpu():
+    """Return dict {name, max_clock_mhz} describing the host CPU.
+
+    Windows uses WMI Win32_Processor, which is the authoritative source for
+    the real CPU model name and its rated max clock speed (MaxClockSpeed is
+    expressed in MHz by Win32_Processor). macOS uses sysctl. Linux falls back
+    to /proc/cpuinfo.
+
+    Note: the `wmi` module is third-party on Windows. If it is not installed
+    we degrade gracefully to PROCESSOR_IDENTIFIER instead of crashing.
+    """
+    system = platform.system()
+    name = None
+    max_mhz = None
+
+    if system == "Windows":
+        try:
+            import wmi
+            c = wmi.WMI()
+            for cpu in c.Win32_Processor():
+                name = cpu.Name
+                try:
+                    max_mhz = float(cpu.MaxClockSpeed)
+                except (TypeError, ValueError):
+                    max_mhz = None
+                break  # first socket is enough for the report
+        except Exception:
+            # wmi not installed -> best-effort fallback (model only).
+            name = os.environ.get("PROCESSOR_IDENTIFIER") or None
+    elif system == "Darwin":
+        name = _run(["sysctl", "-n", "machdep.cpu.brand_string"]).strip() or None
+        for key in ("hw.cpufrequency_max", "hw.cpufrequency"):
+            v = _run(["sysctl", "-n", key]).strip()
+            if v and v.isdigit():
+                max_mhz = float(v) / 1e6  # Hz -> MHz
+                break
+    else:
+        # Linux / other: /proc/cpuinfo
+        out = _run(["sh", "-c", "grep -m1 'model name' /proc/cpuinfo 2>/dev/null"])
+        m = re.search(r"model name\s*:\s*(.+)", out)
+        if m:
+            name = m.group(1).strip()
+        out = _run(["sh", "-c", "grep -m1 'cpu MHz' /proc/cpuinfo 2>/dev/null"])
+        m = re.search(r"cpu MHz\s*:\s*([\d.]+)", out)
+        if m:
+            try:
+                max_mhz = float(m.group(1))
+            except ValueError:
+                pass
+
+    return {"name": name, "max_clock_mhz": max_mhz}
+
+
+# --------------------------------------------------------------------------
 # python discovery
 # --------------------------------------------------------------------------
 def _probe_python(path):
@@ -447,10 +507,12 @@ def recommend(found, sys_info):
 # --------------------------------------------------------------------------
 def build_report():
     sys_info = detect_system()
+    cpu_info = detect_cpu()
     found = find_pythons()
     rec = recommend(found, sys_info)
     return {
         "system": sys_info,
+        "cpu": cpu_info,
         "pythons": found,
         "recommended": rec,
     }
@@ -458,6 +520,7 @@ def build_report():
 
 def _print_report(report):
     si = report["system"]
+    cpu = report.get("cpu", {})
     print("=" * 70)
     print("System")
     print("=" * 70)
@@ -466,6 +529,15 @@ def _print_report(report):
     print("  Arch family   : {0}".format(si["arch_family"]))
     print("  Bits          : {0}".format(si["bits"]))
     print("  Label         : {0}".format(si["label"]))
+    name = cpu.get("name")
+    mhz = cpu.get("max_clock_mhz")
+    if name or mhz is not None:
+        print("  CPU           : {0}".format(name or "(unknown)"))
+        if mhz is not None:
+            if mhz >= 1000:
+                print("  Max clock     : {0:.2f} GHz".format(mhz / 1000))
+            else:
+                print("  Max clock     : {0:.0f} MHz".format(mhz))
 
     print("")
     print("=" * 70)
