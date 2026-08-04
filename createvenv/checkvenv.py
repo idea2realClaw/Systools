@@ -79,16 +79,62 @@ _NATIVE_ARCH_MAP = {0: ("x86", 32), 5: ("arm", 32), 9: ("x86", 64), 12: ("arm", 
 
 
 def _windows_native_arch():
-    """Return native (machine) arch family/bits via GetNativeSystemInfo.
+    """Return native (machine) arch family/bits, correct even when the
+    running Python is an emulated x86/x64 process on ARM64 Windows.
 
-    Unlike platform.machine(), this reports the real CPU even when the
-    running Python is an emulated x86 process on ARM64 Windows.
-    Returns (family, bits) or None on failure.
+    On ARM64 Windows, an x86_64 (AMD64) emulated process makes
+    platform.machine(), PROCESSOR_ARCHITECTURE and even GetNativeSystemInfo
+    all report AMD64 -- they describe the *emulated* layer, not the silicon.
+    The real CPU is only revealed by:
+      1. IsWow64Process2 -> nativeMachine (IMAGE_FILE_MACHINE_*; 0xAA64=ARM64).
+      2. PROCESSOR_IDENTIFIER (e.g. 'ARMv8 ... Qualcomm Technologies Inc').
+      3. PROCESSOR_ARCHITEW6432 ('ARM64' on emulated x86/x64 processes).
+      4. GetNativeSystemInfo (fallback; can mis-report AMD64 under x64 emulation).
+    Returns (family, bits) or None on total failure.
     """
     try:
         import ctypes
         k = ctypes.windll.kernel32
 
+        # 1) IsWow64Process2 -> nativeMachine (authoritative silicon).
+        try:
+            fn = k.IsWow64Process2
+            fn.argtypes = [
+                ctypes.c_void_p,
+                ctypes.POINTER(ctypes.c_ushort),
+                ctypes.POINTER(ctypes.c_ushort),
+            ]
+            fn.restype = ctypes.c_bool
+            pm = ctypes.c_ushort(0)
+            nm = ctypes.c_ushort(0)
+            if fn(k.GetCurrentProcess(), ctypes.byref(pm), ctypes.byref(nm)):
+                # IMAGE_FILE_MACHINE_* constants.
+                if nm.value == 0xAA64:
+                    return ("arm", 64)
+                if nm.value == 0x8664:
+                    return ("x86", 64)
+                if nm.value == 0x1C0:
+                    return ("arm", 32)
+                if nm.value == 0x14C:
+                    return ("x86", 32)
+        except Exception:
+            pass
+
+        # 2) PROCESSOR_IDENTIFIER (most OEMs embed 'ARM' here on WoA).
+        ident = os.environ.get("PROCESSOR_IDENTIFIER", "").upper()
+        if "ARM" in ident:
+            return ("arm", 64)
+
+        # 3) PROCESSOR_ARCHITEW6432.
+        w6432 = os.environ.get("PROCESSOR_ARCHITEW6432", "").upper()
+        if w6432 == "ARM64":
+            return ("arm", 64)
+        if w6432 in ("AMD64", "X86_64"):
+            return ("x86", 64)
+        if w6432 == "ARM":
+            return ("arm", 32)
+
+        # 4) GetNativeSystemInfo (fallback; may mis-report under x64 emulation).
         class SYSTEM_INFO(ctypes.Structure):
             _fields_ = [
                 ("wProcessorArchitecture", ctypes.c_ushort),
