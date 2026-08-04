@@ -7,7 +7,10 @@ Behavior
 --------
 1. Reports every process (PID, image name, owner user) that currently holds
    the given local port (TCP or UDP).
-2. If ALL of those processes belong to the SAME user, it asks for confirmation
+2. For each process it also prints details: startup time, the full command
+   line, the executable path, the parent PID, and -- when the process is a
+   Python interpreter -- which script or module it is running.
+3. If ALL of those processes belong to the SAME user, it asks for confirmation
    before killing them.  If the processes belong to DIFFERENT users (or the
    owner cannot be determined), it will NOT kill anything automatically and
    tells you to handle it manually -- this avoids taking down other users'
@@ -31,6 +34,8 @@ across several owners is not auto-killed.
 """
 import csv
 import io
+import json
+import os
 import re
 import subprocess
 import sys
@@ -229,6 +234,140 @@ def pid_to_name_user(pids):
 
 
 # --------------------------------------------------------------------------
+# PID -> detailed info (startup time, command line, exe, parent, python app)
+# --------------------------------------------------------------------------
+def pid_details_windows(pids):
+    """Return dict pid -> detail dict on Windows via WMI (Get-CimInstance).
+
+    Fields: created (startup time as 'YYYY-MM-DD HH:MM:SS'), cmdline,
+    exe (ExecutablePath), parent (ParentProcessId), name.
+
+    Owner (user) is NOT taken from WMI here -- GetOwner returns an empty
+    string in many restricted/sandboxed contexts -- it is resolved by
+    pid_to_name_user_windows() instead.
+    """
+    result = {}
+    if not pids:
+        return result
+
+    pid_list = ",".join(str(p) for p in sorted(pids))
+    ps = (
+        "$pids = @({0}); "
+        "Get-CimInstance Win32_Process | "
+        "Where-Object {{ $pids -contains $_.ProcessId }} | "
+        "ForEach-Object {{ "
+        "  $cim = $_.CreationDate; $cd = ''; "
+        "  if ($cim -ne $null) {{ "
+        "    if ($cim -is [System.DateTime]) {{ "
+        "$cd = $cim.ToString('yyyy-MM-dd HH:mm:ss') }} "
+        "    else {{ try {{ $cd = "
+        "[System.Management.ManagementDateTimeConverter]::ToDateTime("
+        "$cim.ToString()).ToString('yyyy-MM-dd HH:mm:ss') }} "
+        "catch {{ $cd = $cim.ToString() }} }} "
+        "  }} "
+        "  $_ | Select-Object ProcessId, Name, "
+        "@{{n='CreationDate';e={{$cd}}}} , CommandLine, ExecutablePath, "
+        "ParentProcessId | ConvertTo-Json -Compress "
+        "}}"
+    ).format(pid_list)
+    out = _run([
+        "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps,
+    ])
+    for line in out.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except Exception:
+            continue
+        pid = obj.get("ProcessId")
+        if not isinstance(pid, int):
+            continue
+        ppid = obj.get("ParentProcessId")
+        result[pid] = {
+            "created": obj.get("CreationDate") or "(n/a)",
+            "cmdline": obj.get("CommandLine") or "(n/a)",
+            "exe": obj.get("ExecutablePath") or "",
+            "parent": int(ppid) if isinstance(ppid, int) else None,
+            "name": obj.get("Name") or "unknown",
+        }
+    return result
+
+
+def pid_details_posix(pids):
+    """Return dict pid -> detail dict on macOS / Linux via `ps` (+/proc)."""
+    result = {}
+    for pid in sorted(pids):
+        created = _run(["ps", "-p", str(pid), "-o", "lstart="]).strip()
+        cmd = _run(["ps", "-p", str(pid), "-o", "command="]).strip()
+        ppid = _run(["ps", "-p", str(pid), "-o", "ppid="]).strip()
+        exe = ""
+        if IS_LINUX:
+            try:
+                exe = os.readlink("/proc/{0}/exe".format(pid))
+            except OSError:
+                exe = ""
+        result[pid] = {
+            "created": created or "(n/a)",
+            "cmdline": cmd or "(n/a)",
+            "exe": exe,
+            "parent": int(ppid) if ppid.isdigit() else None,
+            "name": (cmd.split()[0] if cmd else "unknown"),
+        }
+    return result
+
+
+def pid_details(pids):
+    """Dispatch to the platform-specific detailed-info collector."""
+    if IS_WINDOWS:
+        return pid_details_windows(pids)
+    if IS_MACOS or IS_LINUX:
+        return pid_details_posix(pids)
+    return {}
+
+
+# Matches python.exe / python3.exe / python3.12.exe / pythonw.exe / python /
+# python3 (case-insensitive).  Deliberately does NOT match "python_tool.py" or
+# "mypython.exe" -- those are scripts, not the interpreter.
+_PY_INTERP_RE = re.compile(r"^pythonw?(\d+(\.\d+)?)?(\.exe)?$", re.IGNORECASE)
+
+
+def python_app_of(cmdline):
+    """If `cmdline` runs a Python interpreter, describe what it runs.
+
+    Returns e.g. 'script: D:\\app\\server.py', 'module: http.server',
+    'inline -c code', or 'interactive / REPL'.  Returns None if the command
+    line does not look like a Python invocation.
+    """
+    if not cmdline:
+        return None
+    if "python" not in cmdline.lower():
+        return None
+    toks = cmdline.split()
+    idx = None
+    for i, t in enumerate(toks):
+        base = os.path.basename(t)
+        if _PY_INTERP_RE.match(base) or base.lower() in ("py", "py.exe"):
+            idx = i
+            break
+    if idx is None:
+        return None
+    rest = toks[idx + 1:]
+    if not rest:
+        return "interactive / REPL"
+    if rest[0] == "-m" and len(rest) > 1:
+        return "module: " + rest[1]
+    if rest[0] in ("-c", "--code"):
+        return "inline -c code"
+    for t in rest:
+        if t.startswith("-"):
+            continue
+        return "script: " + t
+    return "interactive / REPL"
+
+
+# --------------------------------------------------------------------------
 # kill
 # --------------------------------------------------------------------------
 def kill_pid(pid, force=True, tree=True):
@@ -296,14 +435,37 @@ def main():
         sys.exit(0)
 
     info = pid_to_name_user(pids)
+    details = pid_details(pids)
 
     print("")
     print("Processes using port {0}:".format(port))
-    print("{0:<8} {1:<30} {2}".format("PID", "Process", "User"))
+    print("{0:<8} {1:<28} {2}".format("PID", "Process", "User"))
     print("-" * 64)
     for pid in sorted(info):
         name, user = info[pid]
-        print("{0:<8} {1:<30} {2}".format(pid, name[:30], user))
+        print("{0:<8} {1:<28} {2}".format(pid, name[:28], user))
+    print("")
+
+    shown = [p for p in sorted(info) if details.get(p)]
+    if shown:
+        print("Process details:")
+        for pid in shown:
+            name, user = info[pid]
+            det = details[pid]
+            print("")
+            print("  [PID {0}] {1}  (user: {2})".format(pid, name, user))
+            print("    Started : {0}".format(det.get("created", "(n/a)")))
+            if det.get("exe"):
+                print("    Exe     : {0}".format(det["exe"]))
+            print("    CmdLine : {0}".format(det.get("cmdline", "(n/a)")))
+            app = python_app_of(det.get("cmdline", ""))
+            if app:
+                print("    Python  : {0}".format(app))
+            par = det.get("parent")
+            if par:
+                pname = (details.get(par) or {}).get("name") or ""
+                print("    Parent  : PID {0}{1}".format(
+                    par, " (" + pname + ")" if pname else ""))
     print("")
 
     if dry_run:

@@ -14,3 +14,6 @@ Thumbs.db
 # Temp / logs
 *.tmp
 *.log
+
+# Workspace memory (project notes, may contain private info -- keep out of VCS)
+.workbuddy/
