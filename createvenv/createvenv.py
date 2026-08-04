@@ -12,13 +12,21 @@ Usage
 
 Behavior
 --------
-1. Calls checkvenv to detect the OS / CPU architecture and to locate every
-   Python on the machine, then recommends a base interpreter.
-2. If a compatible Python already exists, it is used directly:
+1. Calls checkvenv.detect_system() and checkvenv.detect_cpu() to learn the OS,
+   the native CPU architecture, and the real CPU model / max clock.
+2. Picks the base interpreter, preferring the machine's native architecture:
+     - On ARM machines we specifically want an arm64 Python for the venv, so a
+       native arm64 interpreter (with the `venv` module) is required; if none
+       exists we download the arm64 official installer.
+     - On x86 machines we want an amd64 Python with `venv`; if none exists we
+       download the amd64 official installer.
+   The chosen interpreter is used directly:
        <python> -m venv <pathname>/.venv
-3. If no Python is found, the matching-architecture official installer is
-   downloaded (arm64 on ARM machines, amd64 on x86 machines), installed into a
-   temporary location, and that interpreter is used to build the venv.
+3. If no native-architecture Python (with venv) is available, the
+   matching-architecture official installer is downloaded (arm64 on ARM,
+   amd64 on x86), installed into a temporary location, and used to build the
+   venv. We never fall back to a cross-architecture interpreter for the venv
+   when the native one can be obtained.
 
 The download/install step is a real system change. By default it asks for
 confirmation; pass -y to skip the prompt, or -n to only print the plan.
@@ -49,11 +57,20 @@ def _confirm(prompt):
     return ans in ("y", "yes")
 
 
-def _print_plan(sys_info, rec, venv_dir, action):
+def _print_plan(sys_info, cpu_info, rec, venv_dir, action):
     print("=" * 70)
     print("createvenv plan")
     print("=" * 70)
     print("  Machine arch  : {0}".format(sys_info["label"]))
+    name = (cpu_info or {}).get("name")
+    mhz = (cpu_info or {}).get("max_clock_mhz")
+    if name:
+        print("  CPU           : {0}".format(name))
+        if mhz is not None:
+            if mhz >= 1000:
+                print("  Max clock     : {0:.2f} GHz".format(mhz / 1000))
+            else:
+                print("  Max clock     : {0:.0f} MHz".format(mhz))
     print("  Target venv   : {0}".format(venv_dir))
     if rec is not None:
         print("  Base Python   : {0} ({1}, {2})".format(
@@ -171,43 +188,46 @@ def main():
         sys.exit(2)
 
     sys_info = checkvenv.detect_system()
+    cpu_info = checkvenv.detect_cpu()
     found = checkvenv.find_pythons()
     rec = checkvenv.recommend(found, sys_info)
 
     venv_dir = os.path.join(pathname, ".venv")
 
     # Resolve base interpreter.
+    # We want a *native-architecture* interpreter for the venv: on ARM the venv
+    # must be built by an arm64 Python, on x86 by an amd64 Python. A
+    # cross-architecture interpreter is never used to build the venv -- if no
+    # native one with `venv` exists, we download the native installer instead.
+    family = sys_info["arch_family"]
+
+    base = None
+    display = None  # what _print_plan shows; None => "download native installer"
+
     if use_python:
         base = use_python
+        display = {"path": use_python, "version": "?", "arch": "?"}
         print("Using forced base interpreter: {0}".format(base))
-    elif rec is not None and rec.get("has_venv"):
+    elif rec is not None and rec.get("has_venv") and rec["arch"] == family:
         base = rec["path"]
+        display = rec
     else:
-        # rec either missing or cannot create a venv; look for any interpreter
-        # that can (native arch preferred, then highest version).
-        family = sys_info["arch_family"]
-        cands = [f for f in found if f.get("has_venv")]
+        # Look for a native-architecture interpreter that can create a venv;
+        # pick the highest version among them.
+        cands = [f for f in found
+                 if f.get("has_venv") and f["arch"] == family]
         if cands:
-            cands.sort(
-                key=lambda f: (
-                    1 if f["arch"] == family else 0,
-                    checkvenv._version_key(f["version"]),
-                ),
-                reverse=True,
-            )
+            cands.sort(key=lambda f: checkvenv._version_key(f["version"]),
+                       reverse=True)
             base = cands[0]["path"]
-            print("Using fallback interpreter (has venv): {0}".format(base))
+            display = cands[0]
+            print("Using native ({0}) interpreter (has venv): {1}".format(
+                family, base))
         else:
             base = None
+            display = None
 
-    display = (
-        {"path": use_python, "version": "?", "arch": "?"}
-        if use_python else
-        (rec if rec is not None else None)
-    )
-    if base is not None and (display is None or display.get("path") != base):
-        display = {"path": base, "version": "?", "arch": "?"}
-    _print_plan(sys_info, display, venv_dir, "dry" if dry else "run")
+    _print_plan(sys_info, cpu_info, display, venv_dir, "dry" if dry else "run")
 
     if dry:
         print("\n[dry-run] nothing was created or downloaded.")
