@@ -296,15 +296,23 @@ def detect_cpu():
 # python discovery
 # --------------------------------------------------------------------------
 def _probe_python(path):
-    """Return dict {path,version,arch,bits} for a python exe, or None."""
+    """Return dict {path,version,arch,bits,prefix,scripts,site_packages,
+    has_venv} for a python exe, or None.
+
+    Besides version/arch/bits we also capture sys.prefix (the install root)
+    and the site-packages directory, so the report can show each Python's
+    detailed layout instead of just the exe path.
+    """
     out = _run(
         [
             path, "-c",
-            "import sys,platform;"
+            "import sys,platform,sysconfig,os;"
             "print(sys.version.split()[0]);"
             "print(platform.machine().lower());"
             "print('64' if sys.maxsize > 2**32 else '32');"
-            "print(sys.executable)",
+            "print(sys.executable);"
+            "print(sys.prefix);"
+            "print(sysconfig.get_paths().get('purelib',''))",
         ],
         timeout=10,
     )
@@ -314,6 +322,9 @@ def _probe_python(path):
     version = lines[0]
     machine = lines[1]
     bits = int(lines[2]) if lines[2].isdigit() else 64
+    exe = lines[3] if len(lines) > 3 else path
+    prefix = lines[4] if len(lines) > 4 else ""
+    purelib = lines[5] if len(lines) > 5 else ""
     # On Windows prefer the binary's true PE machine type: platform.machine()
     # can lie when the interpreter runs under emulation.
     if platform.system() == "Windows":
@@ -328,11 +339,18 @@ def _probe_python(path):
         arch = "arm"
     else:
         arch = "x86"
+    scripts = ""
+    if prefix:
+        scripts = os.path.join(prefix, "Scripts") if platform.system() == "Windows" \
+            else os.path.join(prefix, "bin")
     return {
-        "path": path,
+        "path": exe,
         "version": version,
         "arch": arch,
         "bits": bits,
+        "prefix": prefix,
+        "scripts": scripts,
+        "site_packages": purelib,
         "has_venv": _can_import(path, "venv"),
     }
 
@@ -549,7 +567,14 @@ def _print_report(report):
         for f in report["pythons"]:
             arch = "arm{0}".format(f["bits"]) if f["arch"] == "arm" else "x86_{0}".format(f["bits"])
             tag = " [venv]" if f.get("has_venv") else " [no-venv]"
-            print("  {0:<10} {1:<8}{2} {3}".format(f["version"], arch, tag, f["path"]))
+            print("  {0}  {1}{2}".format(f["version"], arch, tag))
+            print("    exe       : {0}".format(f["path"]))
+            if f.get("prefix"):
+                print("    install   : {0}".format(f["prefix"]))
+            if f.get("scripts"):
+                print("    scripts   : {0}".format(f["scripts"]))
+            if f.get("site_packages"):
+                print("    site-pkg  : {0}".format(f["site_packages"]))
 
     print("")
     print("=" * 70)
