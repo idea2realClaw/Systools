@@ -93,7 +93,11 @@ def find_pids_for_port_windows(port):
         if proto in ("TCP", "UDP") and local.endswith(target):
             pid_str = parts[-1]
             if pid_str.isdigit():
-                pids.add(int(pid_str))
+                pid = int(pid_str)
+                # PID 0 means the socket is in TIME_WAIT (no owning process);
+                # it must NOT count as "occupied by a real process".
+                if pid > 0:
+                    pids.add(pid)
     return pids
 
 
