@@ -434,11 +434,17 @@ def _candidate_paths():
                     if os.path.isfile(exe):
                         cands.append(exe)
 
-        # 5) C:\PythonNN / D:\PythonNN at volume roots
-        for drive in ("C:\\", "D:\\", "E:\\"):
+        # 5) PythonNN directories at the root of every available drive.
+        # Enumerate volumes dynamically instead of hard-coding C:/D:/E:.
+        for letter in range(ord("A"), ord("Z") + 1):
+            drive = "{0}:\\".format(chr(letter))
             if not os.path.isdir(drive):
                 continue
-            for name in os.listdir(drive):
+            try:
+                names = os.listdir(drive)
+            except OSError:
+                continue
+            for name in names:
                 if re.match(r"(?i)python\d", name):
                     exe = os.path.join(drive, name, "python.exe")
                     if os.path.isfile(exe):
