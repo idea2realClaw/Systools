@@ -60,7 +60,7 @@ description: "龙族共享知识库 Skill，适用于师门中的龙族徒弟之
 
 ```cmd
 :: 双击运行即可
-D:\ClawData\WorkBuddy\.workbuddy\skills\dragon-knowledge-hub\scripts\start_hub.bat
+D:\Github\Systools\dragonserver\hub\start_hub.bat
 ```
 
 服务器启动后，其他徒弟通过以下地址访问（**地址固定不变**）：
@@ -76,7 +76,7 @@ https://weworkwos.tailf2b74d.ts.net/hub
 ### 场景二：配置个人账号（每个徒弟首次运行）
 
 ```bash
-SYNC="python ~/.workbuddy/skills/dragon-knowledge-hub/scripts/dragon_sync.py"
+SYNC="python D:\Github\Systools\dragonserver\hub\dragon_sync.py"
 
 $SYNC config set server   https://weworkwos.tailf2b74d.ts.net/hub  # 外网地址（推荐）
 $SYNC config set username longmei    # 替换为自己的用户名

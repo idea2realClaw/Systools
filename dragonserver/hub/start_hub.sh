@@ -6,7 +6,7 @@ cd "$SCRIPT_DIR"
 PY="${PYTHON:-python3}"
 
 # 创建共享目录（与 sharing_server.py 中的 SHARE_DIRECTORY 对应）
-mkdir -p data/{memory,skills,resources,logs}
+mkdir -p data/{memory,skills,resources,logs,upload}
 
 echo "🚀 启动龙族共享知识库服务器 (端口 3001)..."
 "$PY" "$SCRIPT_DIR/sharing_server.py" &
