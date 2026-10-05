@@ -14,7 +14,8 @@
 特性:
   - 纯标准库, 跨平台 (Windows / macOS / Linux)
   - 自动处理目录首页 (/ 与 /zhuantizi/ 均回退到 index.html)
-  - 自带正确 MIME (html/css/js/png/json/webmanifest 等)
+  - 自带正确 MIME (html/css/js/png/json/webmanifest 等, 并补齐字体 woff2/woff/ttf/otf)
+  - 静态资源 no-cache + Last-Modified(可 304 复用), 避免篆体字 20MB 字库每次重复下载
   - 路径穿越防护 (基于 http.server 的安全解析)
   - PID 写入项目根 .tmp/web.pid, 供 stop_all.bat 停止
 """
@@ -32,7 +33,38 @@ PID_FILE = TMP_DIR / "web.pid"
 PORT = int(os.environ.get("WEB_PORT", "80"))
 
 
+# Python 标准库 mimetypes 不认识字体扩展名, 会降级为 application/octet-stream,
+# 浏览器可能因此拒绝加载 @font-face 字体 -> 字库加载失败。此处显式补齐。
+EXTRA_MIME = {
+    ".woff2": "font/woff2",
+    ".woff": "font/woff",
+    ".ttf": "font/ttf",
+    ".otf": "font/otf",
+    ".eot": "application/vnd.ms-fontobject",
+    ".webmanifest": "application/manifest+json",
+}
+
+# 这些是体积较大的静态资源(篆体字字库单文件最大 6.8MB, 全集合计约 20MB)。
+# 若一律 no-store, 每次访问都要重新下载 20MB, 页面会长时间卡在"字库加载中"。
+# 改为 no-cache: 浏览器每次都来校验, 服务端用 Last-Modified 返回 304,
+# 未变更时几乎零流量; 镜像更新后 mtime 变化会自动重新下发。
+CACHEABLE_EXTS = {
+    ".woff2", ".woff", ".ttf", ".otf", ".eot",
+    ".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico",
+    ".css", ".js", ".webmanifest",
+}
+
+
+class BroadcastServer(ThreadingHTTPServer):
+    # HTTP/1.0 下每个子资源都新建连接, 页面初始化会一次性并发十几个请求,
+    # 默认监听 backlog 只有 5, 偏小易在瞬时并发下丢连接(经 Funnel 表现为 502)。
+    request_queue_size = 128
+    daemon_threads = True
+
+
 class BroadcastHandler(SimpleHTTPRequestHandler):
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, **EXTRA_MIME}
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(WEB_ROOT), **kwargs)
 
@@ -41,8 +73,13 @@ class BroadcastHandler(SimpleHTTPRequestHandler):
         pass
 
     def end_headers(self):
-        # 禁止缓存镜像内容, 方便更新后立即生效
-        self.send_header("Cache-Control", "no-store")
+        # HTML/JSON 等小文本: 禁止缓存, 保证镜像更新后立即生效
+        # 大体积静态资源: no-cache + Last-Modified(父类已发) => 可 304 复用
+        path = self.path.split("?", 1)[0].lower()
+        if any(path.endswith(ext) for ext in CACHEABLE_EXTS):
+            self.send_header("Cache-Control", "no-cache")
+        else:
+            self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
 
@@ -56,7 +93,7 @@ def write_pid():
 def main():
     write_pid()
     try:
-        srv = ThreadingHTTPServer(("0.0.0.0", PORT), BroadcastHandler)
+        srv = BroadcastServer(("0.0.0.0", PORT), BroadcastHandler)
     except OSError as e:
         sys.stderr.write(
             f"\n❌ 无法绑定端口 {PORT}: {e}\n"

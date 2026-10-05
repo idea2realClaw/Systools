@@ -34,9 +34,23 @@
 | `index.html` | 主站首页（CSS 全内联，自包含） | `/` |
 | `crypto.html` | 加密箱（共享密钥加解密工具） | `/crypto.html` |
 | `zhuantizi/index.html` + `css/` + `js/` + `icons/` + `manifest.json` | 篆体字转换工具 | `/zhuantizi/` |
+| **`zhuantizi/fonts/`** | **篆/草/金/甲骨四体字库**：8 个 `*.woff2`（mini 常用字 + full 全集，最大 6.8MB，合计约 20MB）+ CSS 引用的 `LXGWSeal-Regular.ttf` | `/zhuantizi/fonts/` |
+| **`zhuantizi/data/`** | **字库元数据**：各体 `*-covered.json`/`*-mini.json`、`seal-online.json`、简繁映射 `simp_to_trad.json`/`s2t-complete.json` | `/zhuantizi/data/` |
 | `js/crypto-js.min.js` | CryptoJS 4.2.0（已本地化，离线可用） | 原 CDN 引用已改为本地 |
 
 > `crypto.html` 原先依赖 `cdnjs.cloudflare.com` 的 CryptoJS，已将其下载至 `site/js/crypto-js.min.js` 并改写引用，保证**完全离线可用**。`zhuantizi` 页内指向外部字典（汉达、汉典）的链接保留为外链，不影响离线核心功能。
+
+> ⚠️ **`zhuantizi/fonts/` 与 `zhuantizi/data/` 是页面运行必需，缺一即"字库加载失败"**。
+> 早期镜像曾只抓了 html/css/js/图标而漏掉这两个目录，页面打开后一直卡在「字库加载中」。
+> 现已全部补齐并写入 `sync_site.py` 的 `MANIFEST`（共 31 项），后续同步不会再漏。
+>
+> ⚠️ **两个必须保留的服务器行为**（`server.py`，改坏了同样会"字库加载失败"）：
+> 1. **字体 MIME**：Python 标准库 `mimetypes` 不认识 `.woff2/.woff/.ttf/.otf`，会降级成
+>    `application/octet-stream` 而被部分浏览器拒绝加载。`server.py` 已用 `EXTRA_MIME` 补齐为
+>    `font/woff2` 等，**不可移除**。
+> 2. **缓存策略**：篆体字字库全集合计约 20MB，若一律 `no-store` 则每次访问都重新下载，
+>    页面会长时间无响应。现为：HTML/JSON 用 `no-store`（更新即时生效），字体/图片/CSS/JS 用
+>    `no-cache` + `Last-Modified`（浏览器每次校验、未变更返回 304，几乎零流量）。
 
 ### 更新镜像的方法
 
@@ -56,6 +70,9 @@ curl -sS "https://www.idea2real.cn/"          -o site/index.html
 curl -sS "https://www.idea2real.cn/crypto.html" -o site/crypto.html
 # 注意：若 crypto.html 仍含 cdnjs 引用，需改为本地 js/crypto-js.min.js
 ```
+
+> ❗ 手工抓取**极易漏掉** `site/zhuantizi/fonts/`（9 个字体文件）与 `site/zhuantizi/data/`（11 个 JSON），
+> 一漏就会"字库加载失败"。**请优先用 `sync_site.py`**，它的 `MANIFEST` 已覆盖全部 31 项。
 
 ## 三、从外部访问本网站
 

@@ -37,12 +37,35 @@ MANIFEST = [
     ("/zhuantizi/manifest.json", "zhuantizi/manifest.json"),
     ("/zhuantizi/icons/icon-192.png", "zhuantizi/icons/icon-192.png"),
     ("/zhuantizi/icons/icon-512.png", "zhuantizi/icons/icon-512.png"),
+    ("/zhuantizi/icons/maskable-512.png", "zhuantizi/icons/maskable-512.png"),
     (CRYPTOJS_CDN, "js/crypto-js.min.js"),
 ]
 
+# 篆体字字库: fonts/ 下 8 个 woff2 (最大 6.8MB, 合计约 20MB) + CSS 引用的 ttf
+# ⚠️ 早期镜像曾漏掉 fonts/ 与 data/, 导致 /zhuantizi/ 打开后"字库加载失败"。
+#    这两组是页面运行必需, 绝不可从 MANIFEST 中移除。
+_ZT_FONTS = [
+    "ChongXiSmallSeal.mini.woff2", "ChongXiSmallSeal.full.woff2",
+    "CaoShu.mini.woff2", "CaoShu.full.woff2",
+    "JinWen.mini.woff2", "JinWen.full.woff2",
+    "JiaGuWen.mini.woff2", "JiaGuWen.full.woff2",
+    "LXGWSeal-Regular.ttf",
+]
+MANIFEST += [(f"/zhuantizi/fonts/{n}", f"zhuantizi/fonts/{n}") for n in _ZT_FONTS]
+
+# 篆体字字库元数据与简繁映射表
+_ZT_DATA = [
+    "seal-covered.json", "seal-mini.json", "seal-online.json",
+    "cao-covered.json", "cao-mini.json",
+    "jin-covered.json", "jin-mini.json",
+    "jia-covered.json", "jia-mini.json",
+    "simp_to_trad.json", "s2t-complete.json",
+]
+MANIFEST += [(f"/zhuantizi/data/{n}", f"zhuantizi/data/{n}") for n in _ZT_DATA]
+
 PROJECT_ROOT = Path(__file__).resolve().parent
 SITE_DIR = PROJECT_ROOT / "site"
-TIMEOUT = 30
+TIMEOUT = 120   # 字库单文件最大 6.8MB, 超时给足
 
 UA = {"User-Agent": "Mozilla/5.0 (compatible; DragonServer-Sync/1.0)"}
 
@@ -72,6 +95,13 @@ def rewrite_crypto_html(data: bytes) -> bytes:
     return new_text.encode("utf-8")
 
 
+def rewrite_manifest(data: bytes) -> bytes:
+    """manifest.json 里图标写的是远端绝对地址, 改为站点内相对路径, 保证离线可用。"""
+    text = data.decode("utf-8", errors="ignore")
+    new_text = text.replace(f"{BASE}/zhuantizi/", "")
+    return new_text.encode("utf-8")
+
+
 def sync_file(remote: str, rel: str, dry: bool, force: bool) -> str:
     url = remote if remote.startswith("http") else (BASE + remote)
     try:
@@ -82,6 +112,9 @@ def sync_file(remote: str, rel: str, dry: bool, force: bool) -> str:
     # 对 crypto.html 做本地化改写
     if rel == "crypto.html":
         data = rewrite_crypto_html(data)
+    # manifest.json 图标改相对路径
+    if rel == "zhuantizi/manifest.json":
+        data = rewrite_manifest(data)
 
     dst = local_path(rel)
     status = ""
