@@ -1,0 +1,120 @@
+// 龙族服务监控面板 - 前端逻辑
+const REFRESH_MS = 15000;
+
+function fmtSize(n) {
+  if (!n && n !== 0) return "-";
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+  return (n / 1024 / 1024).toFixed(1) + " MB";
+}
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function setStatusDot(card, status) {
+  const dot = card.querySelector(".status-dot");
+  dot.dataset.status = status; // up / down / auth-error / unknown
+  const map = { up: "在线", down: "离线", "auth-error": "鉴权异常", unknown: "未知" };
+  dot.title = map[status] || status;
+}
+
+function setSummary(card, text) {
+  card.querySelector(".summary").textContent = text;
+}
+
+function setElapsed(card, ms) {
+  const el = card.querySelector(".elapsed");
+  el.textContent = (ms != null ? "响应 " + ms + " ms" : "");
+}
+
+function renderHub(data) {
+  const card = document.getElementById("card-hub");
+  setStatusDot(card, data.status);
+  setElapsed(card, data.elapsed_ms);
+  const box = document.getElementById("hub-files");
+
+  if (data.status === "up") {
+    setSummary(card, `路径 ${esc(data.path || "/")} · 共 ${data.count} 项 · 账号 longzhu`);
+    box.innerHTML = (data.items || []).map(it => {
+      const icon = it.type === "directory" ? "📂" : "📄";
+      return `<div class="row"><span class="name">${icon} ${esc(it.name)}</span>` +
+             `<span class="size">${it.type === "file" ? fmtSize(it.size) : ""}</span>` +
+             `<span class="mod">${esc((it.modified || "").slice(0, 10))}</span></div>`;
+    }).join("") || `<div class="empty">（空目录）</div>`;
+  } else {
+    setSummary(card, "共享信息库未运行：" + esc(data.error || ""));
+    box.innerHTML = `<div class="empty">服务离线，请运行 start_all.bat 或 hub/start_hub.bat</div>`;
+  }
+}
+
+function renderFtp(data) {
+  const card = document.getElementById("card-ftp");
+  setStatusDot(card, data.status);
+  setElapsed(card, data.elapsed_ms);
+  const box = document.getElementById("ftp-files");
+
+  if (data.status === "up") {
+    setSummary(card, `根目录共 ${data.count} 项 · 匿名只读`);
+    box.innerHTML = (data.files || []).map(f => {
+      const isDir = f.endsWith("/");
+      const icon = isDir ? "📂" : "📄";
+      return `<div class="row"><span class="name">${icon} ${esc(f.replace(/\/$/, ""))}</span></div>`;
+    }).join("") || `<div class="empty">（空目录）</div>`;
+  } else {
+    setSummary(card, "FTP 未运行：" + esc(data.error || ""));
+    box.innerHTML = `<div class="empty">服务离线，请运行 ftp/start_ftp_server.bat</div>`;
+  }
+}
+
+function renderBroadcast(data) {
+  const card = document.getElementById("card-broadcast");
+  setStatusDot(card, data.status);
+  setElapsed(card, data.elapsed_ms);
+  if (data.status === "up") {
+    setSummary(card, "网站可访问" + (data.title ? " · 标题：" + esc(data.title) : "") + ` · ${fmtSize(data.bytes)}`);
+  } else if (data.status === "auth-error") {
+    setSummary(card, "网站可达但鉴权失败（zxd/123456）：" + esc(data.error || ""));
+  } else {
+    setSummary(card, "广播网站不可达：" + esc(data.error || "") + "（需联网）");
+  }
+}
+
+function updateOverall(status) {
+  const badge = document.getElementById("overall");
+  const states = [status.hub.status, status.ftp.status, status.broadcast.status];
+  if (states.every(s => s === "up")) {
+    badge.textContent = "全部在线";
+    badge.className = "badge badge-up";
+  } else if (states.some(s => s === "up")) {
+    badge.textContent = "部分在线";
+    badge.className = "badge badge-warn";
+  } else {
+    badge.textContent = "全部离线";
+    badge.className = "badge badge-down";
+  }
+}
+
+async function load() {
+  try {
+    const res = await fetch("/api/status");
+    const data = await res.json();
+    renderHub(data.hub);
+    renderFtp(data.ftp);
+    renderBroadcast(data.broadcast);
+    updateOverall(data);
+    document.getElementById("updated").textContent = "更新于 " + (data.server_time || new Date().toLocaleTimeString());
+  } catch (e) {
+    document.getElementById("updated").textContent = "获取失败：" + e.message;
+  }
+}
+
+document.getElementById("refreshBtn").addEventListener("click", load);
+document.querySelector('[data-act="hub-root"]').addEventListener("click", async () => {
+  const res = await fetch("/api/hub/list?path=/");
+  renderHub(await res.json());
+});
+
+load();
+setInterval(load, REFRESH_MS);

@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+龙族服务监控面板 - 后端 (端口 8080, 仅标准库)
+监控三路龙族服务：
+  1. 龙族共享信息库 (Hub, http://127.0.0.1:3001)
+  2. 龙族 FTP 服务器 (ftp://127.0.0.1:21)
+  3. 龙族广播信息网站 (https://zxdfiles.serveousercontent.com)
+临时缓存写入项目根 .tmp 目录。
+"""
+import os
+import re
+import sys
+import json
+import time
+import base64
+import threading
+from pathlib import Path
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.request import urlopen, Request
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlparse, parse_qs, quote
+import ftplib
+
+# ============ 配置 ============
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+TMP_DIR = PROJECT_ROOT / ".tmp"
+TMP_DIR.mkdir(parents=True, exist_ok=True)
+PID_FILE = TMP_DIR / "webui.pid"
+PORT = 8080
+
+HUB_URL = "http://127.0.0.1:3001/"
+HUB_AUTH = ("longzhu", "pass456")
+FTP_HOST = "127.0.0.1"
+FTP_PORT = 21
+BROADCAST_URL = "https://zxdfiles.serveousercontent.com"
+BROADCAST_AUTH = ("zxd", "123456")
+
+_broadcast_cache = {"ts": 0, "data": None}
+_cache_lock = threading.Lock()
+CACHE_TTL = 30  # 秒
+
+
+def write_pid():
+    try:
+        PID_FILE.write_text(str(os.getpid()))
+    except Exception:
+        pass
+
+
+def basic_auth_header(user, pwd):
+    token = base64.b64encode(f"{user}:{pwd}".encode()).decode()
+    return {"Authorization": f"Basic {token}"}
+
+
+def probe_hub(path="/"):
+    """探测 Hub 共享信息库，可选浏览子目录。返回 dict。"""
+    t0 = time.time()
+    try:
+        url = HUB_URL.rstrip("/") + "/" + path.lstrip("/")
+        req = Request(url, headers=basic_auth_header(*HUB_AUTH))
+        with urlopen(req, timeout=5) as resp:
+            body = resp.read().decode(errors="ignore")
+            elapsed = round((time.time() - t0) * 1000)
+            try:
+                data = json.loads(body)
+                items = data.get("items", [])
+            except Exception:
+                items = []
+            return {
+                "status": "up",
+                "elapsed_ms": elapsed,
+                "url": HUB_URL,
+                "path": data.get("path", path),
+                "count": len(items),
+                "items": items[:300],
+            }
+    except HTTPError as e:
+        return {
+            "status": "auth-error" if e.code in (401, 403) else "down",
+            "elapsed_ms": round((time.time() - t0) * 1000),
+            "url": HUB_URL,
+            "error": f"HTTP {e.code}",
+        }
+    except Exception as e:
+        return {
+            "status": "down",
+            "elapsed_ms": round((time.time() - t0) * 1000),
+            "url": HUB_URL,
+            "error": str(e),
+        }
+
+
+def probe_ftp():
+    """探测 FTP 服务器并列出根目录。返回 dict。"""
+    t0 = time.time()
+    try:
+        ftp = ftplib.FTP(timeout=5)
+        ftp.connect(FTP_HOST, FTP_PORT)
+        try:
+            ftp.login("anonymous", "anon@anon")
+        except Exception:
+            ftp.login()
+        files = ftp.nlst("/")
+        ftp.quit()
+        elapsed = round((time.time() - t0) * 1000)
+        return {
+            "status": "up",
+            "elapsed_ms": elapsed,
+            "host": f"{FTP_HOST}:{FTP_PORT}",
+            "count": len(files),
+            "files": files[:300],
+        }
+    except Exception as e:
+        return {
+            "status": "down",
+            "elapsed_ms": round((time.time() - t0) * 1000),
+            "host": f"{FTP_HOST}:{FTP_PORT}",
+            "error": str(e),
+        }
+
+
+def probe_broadcast():
+    """探测广播信息网站（带 30s 缓存，避免频繁外网请求）。"""
+    with _cache_lock:
+        if _broadcast_cache["data"] and (time.time() - _broadcast_cache["ts"] < CACHE_TTL):
+            return _broadcast_cache["data"]
+    t0 = time.time()
+    result = None
+    try:
+        req = Request(BROADCAST_URL, headers=basic_auth_header(*BROADCAST_AUTH))
+        with urlopen(req, timeout=10) as resp:
+            body = resp.read().decode(errors="ignore")
+            elapsed = round((time.time() - t0) * 1000)
+            title = ""
+            m = re.search(r"<title[^>]*>(.*?)</title>", body, re.I | re.S)
+            if m:
+                title = re.sub(r"\s+", " ", m.group(1)).strip()
+            result = {
+                "status": "up",
+                "elapsed_ms": elapsed,
+                "url": BROADCAST_URL,
+                "title": title,
+                "bytes": len(body),
+            }
+    except HTTPError as e:
+        result = {
+            "status": "auth-error" if e.code in (401, 403) else "down",
+            "elapsed_ms": round((time.time() - t0) * 1000),
+            "url": BROADCAST_URL,
+            "error": f"HTTP {e.code}",
+        }
+    except Exception as e:
+        result = {
+            "status": "down",
+            "elapsed_ms": round((time.time() - t0) * 1000),
+            "url": BROADCAST_URL,
+            "error": str(e),
+        }
+    # 缓存结果（即使是 down 也缓存，避免每次刷新都打外网）
+    with _cache_lock:
+        _broadcast_cache["ts"] = time.time()
+        _broadcast_cache["data"] = result
+    return result
+
+
+def get_status():
+    return {
+        "hub": probe_hub("/"),
+        "ftp": probe_ftp(),
+        "broadcast": probe_broadcast(),
+        "server_time": time.strftime("%Y-%m-%d %H:%M:%S"),
+    }
+
+
+class Handler(BaseHTTPRequestHandler):
+    def _send_json(self, obj, code=200):
+        data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _send_file(self, fpath, ctype):
+        try:
+            with open(fpath, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        except Exception:
+            self.send_error(404)
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        route = parsed.path
+        qs = parse_qs(parsed.query)
+
+        if route == "/api/status":
+            self._send_json(get_status())
+            return
+        if route == "/api/hub/list":
+            p = qs.get("path", ["/"])[0]
+            self._send_json(probe_hub(p))
+            return
+        if route == "/api/ftp/list":
+            self._send_json(probe_ftp())
+            return
+        if route == "/api/broadcast":
+            self._send_json(probe_broadcast())
+            return
+
+        # 静态文件
+        if route in ("/", "/index.html"):
+            self._send_file(
+                str(PROJECT_ROOT / "webui" / "templates" / "index.html"),
+                "text/html; charset=utf-8",
+            )
+            return
+        if route.startswith("/static/"):
+            rel = route[len("/static/"):]
+            base = (PROJECT_ROOT / "webui" / "static").resolve()
+            full = (base / rel).resolve()
+            if str(full).startswith(str(base)):
+                if rel.endswith(".js"):
+                    ctype = "text/javascript; charset=utf-8"
+                elif rel.endswith(".css"):
+                    ctype = "text/css; charset=utf-8"
+                else:
+                    ctype = "application/octet-stream"
+                self._send_file(str(full), ctype)
+                return
+        self.send_error(404)
+
+    def log_message(self, *args):
+        pass
+
+
+def main():
+    write_pid()
+    srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+    print("=" * 50)
+    print("🐉 龙族服务监控面板已启动")
+    print(f"🌐 访问地址: http://localhost:{PORT}")
+    print("=" * 50)
+    srv.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

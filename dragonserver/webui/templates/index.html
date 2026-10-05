@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🐉 龙族服务监控面板</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">🐉</span>
+      <div>
+        <h1>龙族服务监控面板</h1>
+        <p class="subtitle">统一管理 · 龙族共享信息库 / FTP 服务器 / 广播信息网站</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="overall" class="badge badge-unknown">检测中…</span>
+      <span id="updated" class="updated">—</span>
+      <button id="refreshBtn" class="btn">刷新</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- 龙族共享信息库 -->
+    <section class="card" id="card-hub">
+      <div class="card-head">
+        <h2>龙族共享信息库</h2>
+        <span class="status-dot" data-status="unknown"></span>
+      </div>
+      <div class="card-meta">
+        <span class="tag">Hub</span>
+        <span class="addr">http://127.0.0.1:3001</span>
+        <span class="elapsed"></span>
+      </div>
+      <p class="summary"></p>
+      <div class="filebox" id="hub-files"></div>
+      <div class="card-actions">
+        <button class="btn small" data-act="hub-root">根目录</button>
+      </div>
+    </section>
+
+    <!-- 龙族 FTP 服务器 -->
+    <section class="card" id="card-ftp">
+      <div class="card-head">
+        <h2>龙族 FTP 服务器</h2>
+        <span class="status-dot" data-status="unknown"></span>
+      </div>
+      <div class="card-meta">
+        <span class="tag">FTP</span>
+        <span class="addr">ftp://127.0.0.1:21</span>
+        <span class="elapsed"></span>
+      </div>
+      <p class="summary"></p>
+      <div class="filebox" id="ftp-files"></div>
+    </section>
+
+    <!-- 龙族广播信息网站 -->
+    <section class="card" id="card-broadcast">
+      <div class="card-head">
+        <h2>龙族广播信息网站</h2>
+        <span class="status-dot" data-status="unknown"></span>
+      </div>
+      <div class="card-meta">
+        <span class="tag">BROADCAST</span>
+        <span class="addr">https://zxdfiles.serveousercontent.com</span>
+        <span class="elapsed"></span>
+      </div>
+      <p class="summary"></p>
+      <div class="card-actions">
+        <a class="btn small" id="broadcast-link" href="https://zxdfiles.serveousercontent.com" target="_blank" rel="noopener">打开网站 ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>龙族守护 · 数据目录 <code>D:\Github\dragonserver</code></span>
+    <span class="auto">自动刷新：每 15 秒</span>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
