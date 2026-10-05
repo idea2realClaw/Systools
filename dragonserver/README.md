@@ -30,8 +30,10 @@ dragonserver/
 │   ├── add_ftp_firewall_rules.bat
 │   ├── ftp_guide_email.txt
 │   └── ftproot/          #   FTP 根目录
-├── broadcast/             # 龙族广播信息网站（远端，仅监控）
-│   └── README.md          #   网站地址 / 账号 / 用途
+├── broadcast/             # 龙族广播信息网站（www.idea2real.cn 本地镜像 + 缺省Web服务器）
+│   ├── README.md          #   网站地址 / 账号 / 用途 / 镜像说明
+│   ├── server.py          #   缺省静态Web服务器（端口 80，纯标准库，零依赖）
+│   └── site/              #   镜像内容（index.html / crypto.html / zhuantizi/ / js/）
 ├── webui/                 # 监控面板前端
 │   ├── server.py          #   后端（端口 8080，仅标准库）
 │   ├── templates/index.html
@@ -54,6 +56,7 @@ scripts\start_all.bat
 - Hub：`hub\start_hub.bat`
 - FTP：`ftp\start_ftp_server.bat`（依赖系统 Python 3.12 的 `pyftpdlib`）
 - WebUI：`webui\server.py`（任意 Python 3）
+- 广播网站（缺省Web）：`broadcast\server.py`（任意 Python 3；默认 80，可用 `WEB_PORT` 覆盖）
 
 **停止**：`scripts\stop_all.bat`
 
@@ -66,6 +69,7 @@ scripts\start_all.bat
 | 龙族共享信息库 (Hub) | `http://100.86.236.50:3001`（内网）/ `https://weworkwos.tailf2b74d.ts.net/`（公网） | `longzhu / pass456` |
 | 龙族 FTP | `ftp://100.86.236.50:21` | `admin / Admin@1234`（读写）、`viewer / View@1234`（只读）、匿名（只读） |
 | 龙族广播信息网站 | `https://zxdfiles.serveousercontent.com` | `zxd / 123456` |
+| 龙族广播网站（本地镜像） | `http://localhost:80/`（或 `WEB_PORT`） | 无需登录 |
 | 监控面板 (WebUI) | `http://localhost:8080` | 无需登录 |
 
 ## 📊 监控面板说明
@@ -79,6 +83,6 @@ WebUI（端口 8080）实时探测上述三项服务的存活与响应：
 
 ## 📝 注意事项
 
-- Hub 数据目录在 `hub/data`，FTP 根目录在 `ftp/ftproot`，均已从原 `D:\ClawData\WorkBuddy` 迁移至此统一管理。
+- Hub 数据目录在 `hub/data`，FTP 根目录在 `ftp/ftproot`，广播镜像根目录在 `broadcast/site`，均已从原 `D:\ClawData\WorkBuddy` 迁移至此统一管理。
 - `.tmp/` 用于存放 PID 文件与临时缓存，请勿将其作为长期数据存储。
 - FTP 服务依赖 `pyftpdlib`，本机位于系统 Python 3.12：`C:\Users\zhuxi\AppData\Local\Programs\Python\Python312\python.exe`

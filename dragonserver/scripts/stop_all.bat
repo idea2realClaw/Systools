@@ -2,12 +2,12 @@
 chcp 65001 >nul
 setlocal enabledelayedexpansion
 title 🐉 龙族服务统一停止器
-set ROOT=D:\Github\dragonserver
+set ROOT=D:\Github\Systools\dragonserver
 
 echo =========================================
 echo   🐉 龙族服务统一停止
 echo =========================================
-for %%f in (hub ftp webui) do (
+for %%f in (hub ftp webui web) do (
   set PIDFILE=%ROOT%\.tmp\%%f.pid
   if exist "!PIDFILE!" (
     set /p PID=<"!PIDFILE!"

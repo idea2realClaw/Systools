@@ -36,6 +36,9 @@ FTP_PORT = 21
 BROADCAST_URL = "https://zxdfiles.serveousercontent.com"
 BROADCAST_AUTH = ("zxd", "123456")
 
+# 本地广播镜像（broadcast/server.py）实际监听端口记录
+WEB_PORT_FILE = TMP_DIR / "web.port"
+
 _broadcast_cache = {"ts": 0, "data": None}
 _cache_lock = threading.Lock()
 CACHE_TTL = 30  # 秒
@@ -169,8 +172,50 @@ def get_status():
         "hub": probe_hub("/"),
         "ftp": probe_ftp(),
         "broadcast": probe_broadcast(),
+        "web": probe_web(),
         "server_time": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
+
+
+def probe_web():
+    """探测本地广播镜像（broadcast/server.py 缺省Web服务器）。
+    端口取自 .tmp/web.port（缺省 80），探测首页可达性与标题。"""
+    t0 = time.time()
+    try:
+        port = int(WEB_PORT_FILE.read_text().strip()) if WEB_PORT_FILE.exists() else 80
+    except Exception:
+        port = 80
+    url = f"http://127.0.0.1:{port}/"
+    try:
+        with urlopen(url, timeout=5) as resp:
+            body = resp.read().decode(errors="ignore")
+            elapsed = round((time.time() - t0) * 1000)
+            title = ""
+            m = re.search(r"<title[^>]*>(.*?)</title>", body, re.I | re.S)
+            if m:
+                title = re.sub(r"\s+", " ", m.group(1)).strip()
+            return {
+                "status": "up",
+                "elapsed_ms": elapsed,
+                "url": f"http://localhost:{port}/",
+                "port": port,
+                "title": title,
+                "bytes": len(body),
+            }
+    except HTTPError as e:
+        return {
+            "status": "down",
+            "elapsed_ms": round((time.time() - t0) * 1000),
+            "url": url,
+            "error": f"HTTP {e.code}",
+        }
+    except Exception as e:
+        return {
+            "status": "down",
+            "elapsed_ms": round((time.time() - t0) * 1000),
+            "url": url,
+            "error": str(e),
+        }
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -212,6 +257,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if route == "/api/broadcast":
             self._send_json(probe_broadcast())
+            return
+        if route == "/api/web":
+            self._send_json(probe_web())
             return
 
         # 静态文件

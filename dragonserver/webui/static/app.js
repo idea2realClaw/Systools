@@ -81,9 +81,25 @@ function renderBroadcast(data) {
   }
 }
 
+function renderWeb(data) {
+  const card = document.getElementById("card-web");
+  setStatusDot(card, data.status);
+  setElapsed(card, data.elapsed_ms);
+  const addr = card.querySelector(".addr");
+  const link = document.getElementById("web-link");
+  const port = data.port || 80;
+  addr.textContent = "http://127.0.0.1:" + port;
+  link.href = "http://localhost:" + port + "/";
+  if (data.status === "up") {
+    setSummary(card, "本地镜像可访问" + (data.title ? " · 标题：" + esc(data.title) : "") + ` · ${fmtSize(data.bytes)}`);
+  } else {
+    setSummary(card, "本地镜像未运行：" + esc(data.error || "") + "（运行 start_all.bat 或 broadcast/server.py）");
+  }
+}
+
 function updateOverall(status) {
   const badge = document.getElementById("overall");
-  const states = [status.hub.status, status.ftp.status, status.broadcast.status];
+  const states = [status.hub.status, status.ftp.status, status.broadcast.status, status.web.status];
   if (states.every(s => s === "up")) {
     badge.textContent = "全部在线";
     badge.className = "badge badge-up";
@@ -103,6 +119,7 @@ async function load() {
     renderHub(data.hub);
     renderFtp(data.ftp);
     renderBroadcast(data.broadcast);
+    renderWeb(data.web);
     updateOverall(data);
     document.getElementById("updated").textContent = "更新于 " + (data.server_time || new Date().toLocaleTimeString());
   } catch (e) {
