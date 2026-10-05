@@ -9,7 +9,8 @@ dragonserver/
 ├── .tmp/                  # 临时文件 / PID 文件 / 缓存（统一存放临时代码）
 │   ├── hub.pid            #    Hub 进程号（stop_all 用）
 │   ├── ftp.pid            #    FTP 进程号
-│   └── webui.pid          #    监控面板进程号
+│   ├── webui.pid          #    监控面板进程号
+│   └── web.pid            #    广播网站进程号
 ├── hub/                   # 龙族共享信息库（Hub 服务）
 │   ├── sharing_server.py  #   双向文件共享服务器（端口 3001）
 │   ├── dragon_sync.py     #   知识同步客户端工具
@@ -33,13 +34,14 @@ dragonserver/
 ├── broadcast/             # 龙族广播信息网站（www.idea2real.cn 本地镜像 + 缺省Web服务器）
 │   ├── README.md          #   网站地址 / 账号 / 用途 / 镜像说明
 │   ├── server.py          #   缺省静态Web服务器（端口 80，纯标准库，零依赖）
+│   ├── sync_site.py       #   镜像同步脚本（拉取 www.idea2real.cn）
 │   └── site/              #   镜像内容（index.html / crypto.html / zhuantizi/ / js/）
 ├── webui/                 # 监控面板前端
 │   ├── server.py          #   后端（端口 8080，仅标准库）
 │   ├── templates/index.html
 │   └── static/{app.js,style.css}
 ├── scripts/
-│   ├── start_all.bat      # 一键拉起 Hub + FTP + WebUI
+│   ├── start_all.bat      # 一键拉起 Hub + FTP + WebUI + 广播网站
 │   └── stop_all.bat       # 一键停止（读取 .tmp/*.pid）
 └── README.md
 ```
@@ -74,7 +76,7 @@ scripts\start_all.bat
 
 ## 📊 监控面板说明
 
-WebUI（端口 8080）实时探测上述三项服务的存活与响应：
+WebUI（端口 8080）实时探测上述四项服务的存活与响应：
 - **Hub**：检查 3001 端口、Basic Auth 登录、目录列表
 - **FTP**：检查 21 端口、匿名登录、根目录列表
 - **广播网站**：检查外网 HTTPS 可达性与页面标题（带 30s 缓存）

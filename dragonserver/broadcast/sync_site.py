@@ -1,37 +1,34 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-同步 www.idea2real.cn 到本地镜像 (broadcast/site/)
+龙族广播网站镜像同步脚本 (纯标准库, 跨平台)
 
-用途：当远端主站内容更新后，用本脚本一键把最新静态内容拉回本地，
-      保持 broadcast/site/ 与线上一致（含 crypto.html 的 CDN→本地改写）。
+将 www.idea2real.cn 的全部静态内容重新拉取到本目录 site/ 下，
+并自动把 crypto.html 中对 cdnjs 的 CryptoJS 引用改写为本地 js/crypto-js.min.js，
+保证镜像完全离线可用。
 
-依赖：仅 Python 标准库（urllib），无任何第三方包。
+用法:
+  python sync_site.py            # 拉取并覆盖更新（仅更新有变化的文件）
+  python sync_site.py --dry      # 仅检查远端是否有更新，不改变任何文件
+  python sync_site.py --force    # 忽略差异，强制覆盖全部文件
 
-用法：
-  python broadcast/sync_site.py           # 拉取并覆盖更新
-  python broadcast/sync_site.py --dry     # 仅检查远端是否有更新（不改变文件）
-  python broadcast/sync_site.py --check   # 同 --dry
-
-说明：
-  - 所有请求走直连（不使用系统代理），超时 30s。
-  - crypto.html 中的 crypto-js CDN 引用会自动改写为本地 js/crypto-js.min.js，
-    保证镜像离线可用。
-  - 若 zhuantizi 子页日后新增本地资源，请在下方 FILES 列表补充对应 (远程路径, 本地相对路径)。
+说明:
+  - 站点内容清单 (MANIFEST) 为固定列表，覆盖主站全部页面与资源。
+  - crypto.html 中的 cdnjs 引用会被改写为本地路径，其余内容原样保留。
 """
-import os
 import sys
-import urllib.request
-import urllib.error
+import os
+import re
+import hashlib
+from pathlib import Path
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
 
 BASE = "https://www.idea2real.cn"
-HERE = os.path.dirname(os.path.abspath(__file__))
-SITE_DIR = os.path.join(HERE, "site")
+CRYPTOJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"
 
-UA = {"User-Agent": "Mozilla/5.0 (compatible; DragonServer-Mirror/1.0)"}
-
-# (远程路径, 本地相对路径) —— 保持与 www.idea2real.cn 当前结构一致
-FILES = [
+# (远端路径或完整 URL, 本地相对路径 site/ 之下)
+MANIFEST = [
     ("/", "index.html"),
     ("/crypto.html", "crypto.html"),
     ("/zhuantizi/", "zhuantizi/index.html"),
@@ -40,78 +37,90 @@ FILES = [
     ("/zhuantizi/manifest.json", "zhuantizi/manifest.json"),
     ("/zhuantizi/icons/icon-192.png", "zhuantizi/icons/icon-192.png"),
     ("/zhuantizi/icons/icon-512.png", "zhuantizi/icons/icon-512.png"),
+    (CRYPTOJS_CDN, "js/crypto-js.min.js"),
 ]
 
-CRYPTO_JS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"
-CRYPTO_JS_LOCAL = "js/crypto-js.min.js"
+PROJECT_ROOT = Path(__file__).resolve().parent
+SITE_DIR = PROJECT_ROOT / "site"
+TIMEOUT = 30
+
+UA = {"User-Agent": "Mozilla/5.0 (compatible; DragonServer-Sync/1.0)"}
 
 
-def ensure_dir(path):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()[:16]
 
 
-def fetch(url):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read()
+def fetch(url: str) -> bytes:
+    req = Request(url, headers=UA)
+    with urlopen(req, timeout=TIMEOUT) as resp:
+        return resp.read()
+
+
+def local_path(rel: str) -> Path:
+    return SITE_DIR / rel
+
+
+def rewrite_crypto_html(data: bytes) -> bytes:
+    """把 crypto.html 中的 cdnjs CryptoJS 引用改写为本地路径。"""
+    text = data.decode("utf-8", errors="ignore")
+    new_text = re.sub(
+        r'src="https://cdnjs\.cloudflare\.com/ajax/libs/crypto-js/[^"]*"',
+        'src="js/crypto-js.min.js"',
+        text,
+    )
+    return new_text.encode("utf-8")
+
+
+def sync_file(remote: str, rel: str, dry: bool, force: bool) -> str:
+    url = remote if remote.startswith("http") else (BASE + remote)
+    try:
+        data = fetch(url)
+    except (HTTPError, URLError) as e:
+        return f"❌ 下载失败 {url} -> {e}"
+
+    # 对 crypto.html 做本地化改写
+    if rel == "crypto.html":
+        data = rewrite_crypto_html(data)
+
+    dst = local_path(rel)
+    status = ""
+    if dst.exists():
+        old = dst.read_bytes()
+        if sha256(old) == sha256(data):
+            return f"✅ 无变化   {rel}"
+        if not force and not dry:
+            dst.write_bytes(data)
+            return f"🔄 已更新   {rel}  ({len(data)} bytes)"
+        if dry:
+            return f"🔄 需更新   {rel}  (本地 {len(old)} / 远端 {len(data)} bytes)"
+        # force
+        dst.write_bytes(data)
+        return f"🔄 已强制覆盖 {rel}  ({len(data)} bytes)"
+    else:
+        if dry:
+            return f"➕ 需新增   {rel}  ({len(data)} bytes)"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(data)
+        return f"➕ 已新增   {rel}  ({len(data)} bytes)"
 
 
 def main():
-    dry = "--dry" in sys.argv or "--check" in sys.argv
-    os.makedirs(SITE_DIR, exist_ok=True)
-    changed = 0
-    for remote, local in FILES:
-        url = BASE + remote
-        try:
-            data = fetch(url)
-        except Exception as e:
-            print(f"  ✗ {remote} 拉取失败：{e}")
-            continue
-
-        dest = os.path.join(SITE_DIR, local)
-        if os.path.exists(dest):
-            old = open(dest, "rb").read()
-            if old == data:
-                print(f"  = {local} 未变化（{len(data)}B）")
-                continue
-
-        if dry:
-            print(f"  ~ {local} 远端有更新（{len(data)}B）")
-            changed += 1
-            continue
-
-        # crypto.html：把 CDN 引用改写为本地，保证离线可用
-        if local == "crypto.html":
-            text = data.decode("utf-8", errors="ignore")
-            if CRYPTO_JS_CDN in text:
-                text = text.replace(CRYPTO_JS_CDN, CRYPTO_JS_LOCAL)
-                data = text.encode("utf-8")
-
-        ensure_dir(dest)
-        with open(dest, "wb") as f:
-            f.write(data)
-        print(f"  ✓ {local} 已更新（{len(data)}B）")
-        changed += 1
-
-    # crypto-js 本地化（离线可用）
-    try:
-        jdata = fetch(CRYPTO_JS_CDN)
-        jdest = os.path.join(SITE_DIR, CRYPTO_JS_LOCAL)
-        if not os.path.exists(jdest) or open(jdest, "rb").read() != jdata:
-            if dry:
-                print(f"  ~ {CRYPTO_JS_LOCAL} 远端有更新（{len(jdata)}B）")
-            else:
-                ensure_dir(jdest)
-                with open(jdest, "wb") as f:
-                    f.write(jdata)
-                print(f"  ✓ {CRYPTO_JS_LOCAL} 已更新（{len(jdata)}B）")
-            changed += 1
-        else:
-            print(f"  = {CRYPTO_JS_LOCAL} 未变化（{len(jdata)}B）")
-    except Exception as e:
-        print(f"  ✗ crypto-js 下载失败：{e}")
-
-    print(f"\n完成。{'检测到 ' + str(changed) + ' 项待更新' if dry else '本次同步 ' + str(changed) + ' 项'}。")
+    dry = "--dry" in sys.argv
+    force = "--force" in sys.argv
+    mode = "【演习 dry-run】" if dry else ("【强制 force】" if force else "【正式同步】")
+    print(f"🐉 龙族广播网站镜像同步 {mode}")
+    print(f"   远端: {BASE}")
+    print(f"   本地: {SITE_DIR}")
+    print("-" * 50)
+    for remote, rel in MANIFEST:
+        msg = sync_file(remote, rel, dry, force)
+        print(msg)
+    print("-" * 50)
+    if dry:
+        print("演习完成，未改动任何文件。去掉 --dry 以真正执行同步。")
+    else:
+        print("同步完成。重新访问 http://localhost:<端口>/ 即可看到最新内容。")
 
 
 if __name__ == "__main__":
