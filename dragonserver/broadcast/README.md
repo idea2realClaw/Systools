@@ -42,7 +42,7 @@
 
 > ⚠️ **`zhuantizi/fonts/` 与 `zhuantizi/data/` 是页面运行必需，缺一即"字库加载失败"**。
 > 早期镜像曾只抓了 html/css/js/图标而漏掉这两个目录，页面打开后一直卡在「字库加载中」。
-> 现已全部补齐并写入 `sync_site.py` 的 `MANIFEST`（共 31 项），后续同步不会再漏。
+> 现已全部补齐并写入 `sync_site.py` 的 `MANIFEST`（共 30 项），后续同步不会再漏。
 >
 > ⚠️ **两个必须保留的服务器行为**（`server.py`，改坏了同样会"字库加载失败"）：
 > 1. **字体 MIME**：Python 标准库 `mimetypes` 不认识 `.woff2/.woff/.ttf/.otf`，会降级成
@@ -72,7 +72,7 @@ curl -sS "https://www.idea2real.cn/crypto.html" -o site/crypto.html
 ```
 
 > ❗ 手工抓取**极易漏掉** `site/zhuantizi/fonts/`（9 个字体文件）与 `site/zhuantizi/data/`（11 个 JSON），
-> 一漏就会"字库加载失败"。**请优先用 `sync_site.py`**，它的 `MANIFEST` 已覆盖全部 31 项。
+> 一漏就会"字库加载失败"。**请优先用 `sync_site.py`**，它的 `MANIFEST` 已覆盖全部 30 项。
 
 ## 三、从外部访问本网站
 
