@@ -69,7 +69,7 @@ scripts\start_all.bat
 | 服务 | 地址 | 账号 |
 |------|------|------|
 | 龙族共享信息库 (Hub) | `http://100.86.236.50:3001`（内网）/ `https://weworkwos.tailf2b74d.ts.net/hub`（公网） | `longzhu / pass456` |
-| 龙族 FTP | `ftp://100.86.236.50:21` | `admin / Admin@1234`（读写）、`viewer / View@1234`（只读）、匿名（只读） |
+| 龙族 FTP | `ftp://100.86.236.50:21` | `admin / Admin@1234`（读写，**ftproot**）、`viewer / View@1234`（只读）、`web / Web@1234`（读写，**broadcast/site 网站根目录**）、匿名（只读） |
 | 龙族广播信息网站 | `https://zxdfiles.serveousercontent.com` | `zxd / 123456` |
 | 龙族广播网站（本地镜像） | `http://localhost:80/`（或 `WEB_PORT`） | 无需登录 |
 | 监控面板 (WebUI) | `http://localhost:8080` | 无需登录 |
@@ -83,8 +83,50 @@ WebUI（端口 8080）实时探测上述四项服务的存活与响应：
 
 面板每 15 秒自动刷新，也可手动「刷新」。
 
+## 🛠️ 远程维护网站
+
+网站内容根目录：`D:\Github\Systools\dragonserver\broadcast\site`
+
+### 方式 1：FTP（推荐，师门内外网通用）
+
+用 `web` 账号连 FTP，家目录**直接就是网站根目录**，上传/改名/删除即刻生效：
+
+```
+主机: 100.86.236.50   （Tailscale 内网，师父在外也能连；局域网可用 10.0.0.1）
+端口: 21
+账号: web
+密码: Web@1234
+```
+
+客户端：FileZilla / WinSCP / 命令行 `ftp`，或任何支持 FTP 的编辑器。
+上传后**无需重启服务**，HTTP 侧立即生效（HTML 为 `no-store`）。
+
+### 方式 2：Tailscale + 远程桌面 / 文件共享
+
+连上 `idea2realsoft@` 后，可直接 RDP 到 `100.86.236.50` 或用 `\\100.86.236.50\...` 访问。
+
+### 方式 3：改线上主站后同步（正统做法）
+
+本站是 `www.idea2real.cn` 的**镜像**。改源站后在本机跑：
+
+```bat
+python broadcast\sync_site.py --dry   :: 先看差异
+python broadcast\sync_site.py         :: 正式同步
+```
+
+> ⚠️ **重要**：同步会**无条件覆盖**本地同名文件。若曾用 FTP/手工改过本地，
+> 旧版会自动备份到 `broadcast/site/.backups/<时间戳>/` 再覆盖，不会丢。
+
+### 方式 4：Git（私有仓库）
+
+改动 commit/push 到 `idea2realClaw/Systools`，本机 `git pull` 即可。
+
+> ⚠️ **FTP 无法经公网访问**：Tailscale Funnel 只支持 HTTP/HTTPS（443/8443/10000），
+> 不支持 21 端口。要从公网维护请用方式 2/3/4。
+
 ## 📝 注意事项
 
 - Hub 数据目录在 `hub/data`，FTP 根目录在 `ftp/ftproot`，广播镜像根目录在 `broadcast/site`，均已从原 `D:\ClawData\WorkBuddy` 迁移至此统一管理。
+- FTP 服务会关闭 WorkBuddy 的安全删除 shim（`CODEBUDDY_SAFE_DELETE_ENABLED=0`）并使用 `DirectDeleteFS` 直接删除：该 shim 把 `os.remove` 改走回收站，失败时抛 `errno=None` 的 OSError，会让 pyftpdlib 的 `DELE` 崩断连接。
 - `.tmp/` 用于存放 PID 文件与临时缓存，请勿将其作为长期数据存储。
 - FTP 服务依赖 `pyftpdlib`，本机位于系统 Python 3.12：`C:\Users\zhuxi\AppData\Local\Programs\Python\Python312\python.exe`

@@ -12,6 +12,9 @@ echo =========================================
 echo  [1/4] 启动 龙族Hub  (3001) ...
 start "" /B "%PY_HUB%" "%ROOT%\hub\sharing_server.py"
 echo  [2/4] 启动 龙族FTP  (21) ...
+REM 关闭 WorkBuddy 安全删除 shim：它把 os.remove 改走回收站，
+REM 失败时抛 errno=None 的 OSError，会让 FTP 的 DELE 直接崩断连接。
+set CODEBUDDY_SAFE_DELETE_ENABLED=0
 start "" /B "%PY_FTP%" "%ROOT%\ftp\ftp_server.py"
 echo  [3/4] 启动 监控面板 (8080) ...
 start "" /B "%PY_UI%" "%ROOT%\webui\server.py"

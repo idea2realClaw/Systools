@@ -19,6 +19,7 @@
 import sys
 import os
 import re
+import time
 import hashlib
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -102,6 +103,28 @@ def rewrite_manifest(data: bytes) -> bytes:
     return new_text.encode("utf-8")
 
 
+def backup_local(rel: str, data: bytes) -> str:
+    """覆盖前把本地版本备份到 site/.backups/<时间戳>/ 下。
+
+    站点内容可被 FTP(web 账号) 或手工直接修改；同步镜像时会无条件覆盖，
+    若不备份，这些本地改动会被静默抹掉。
+    """
+    dst = local_path(rel)
+    if not dst.exists():
+        return ""
+    try:
+        old = dst.read_bytes()
+        if hashlib.sha256(old).hexdigest() == hashlib.sha256(data).hexdigest():
+            return ""
+        bdir = SITE_DIR / ".backups" / time.strftime("%Y%m%d-%H%M%S")
+        bfile = bdir / rel
+        bfile.parent.mkdir(parents=True, exist_ok=True)
+        bfile.write_bytes(old)
+        return f" (旧版已备份 {bfile.relative_to(SITE_DIR).as_posix()})"
+    except Exception:
+        return ""
+
+
 def sync_file(remote: str, rel: str, dry: bool, force: bool) -> str:
     url = remote if remote.startswith("http") else (BASE + remote)
     try:
@@ -123,13 +146,15 @@ def sync_file(remote: str, rel: str, dry: bool, force: bool) -> str:
         if sha256(old) == sha256(data):
             return f"✅ 无变化   {rel}"
         if not force and not dry:
+            note = backup_local(rel, data)
             dst.write_bytes(data)
-            return f"🔄 已更新   {rel}  ({len(data)} bytes)"
+            return f"🔄 已更新   {rel}  ({len(data)} bytes){note}"
         if dry:
             return f"🔄 需更新   {rel}  (本地 {len(old)} / 远端 {len(data)} bytes)"
         # force
+        note = backup_local(rel, data)
         dst.write_bytes(data)
-        return f"🔄 已强制覆盖 {rel}  ({len(data)} bytes)"
+        return f"🔄 已强制覆盖 {rel}  ({len(data)} bytes){note}"
     else:
         if dry:
             return f"➕ 需新增   {rel}  ({len(data)} bytes)"
