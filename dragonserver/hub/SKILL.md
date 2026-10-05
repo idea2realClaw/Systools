@@ -35,7 +35,7 @@ description: "龙族共享知识库 Skill，适用于师门中的龙族徒弟之
 | 网络 | 地址 | 说明 |
 |------|------|------|
 | 🔒 内网（Tailscale） | `http://100.86.236.50:3001` | 师兄弟妹之间使用 |
-| 🌐 外网（Funnel HTTPS） | `https://weworkwos.tailf2b74d.ts.net/` | 任何人都可以访问 |
+| 🌐 外网（Funnel HTTPS） | `https://weworkwos.tailf2b74d.ts.net/hub` | 任何人都可以访问（公网根 `/` 已让给广播网站，Hub 挂在 `/hub`） |
 
 > 💡 **Tailscale Funnel 优势**：公网 HTTPS 地址固定、无需额外端口映射、自动 HTTPS 证书、端到端加密。
 
@@ -70,7 +70,7 @@ D:\ClawData\WorkBuddy\.workbuddy\skills\dragon-knowledge-hub\scripts\start_hub.b
 http://100.86.236.50:3001
 
 # 外网（任何设备均可访问，HTTPS 加密）
-https://weworkwos.tailf2b74d.ts.net/
+https://weworkwos.tailf2b74d.ts.net/hub
 ```
 
 ### 场景二：配置个人账号（每个徒弟首次运行）
@@ -78,7 +78,7 @@ https://weworkwos.tailf2b74d.ts.net/
 ```bash
 SYNC="python ~/.workbuddy/skills/dragon-knowledge-hub/scripts/dragon_sync.py"
 
-$SYNC config set server   https://weworkwos.tailf2b74d.ts.net/  # 外网地址（推荐）
+$SYNC config set server   https://weworkwos.tailf2b74d.ts.net/hub  # 外网地址（推荐）
 $SYNC config set username longmei    # 替换为自己的用户名
 $SYNC config set password pass789    # 替换为自己的密码
 ```

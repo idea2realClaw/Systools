@@ -16,8 +16,15 @@ from datetime import datetime
 
 # ============ 配置 ============
 PORT = 3001
-# 共享目录（统一迁移至 D:\Github\dragonserver\hub\data）
-SHARE_DIRECTORY = r"D:\Github\dragonserver\hub\data"
+
+# 共享目录：按本脚本所在目录推导（迁移/改名都不会失效）；可用环境变量 HUB_DATA_DIR 覆盖
+_HERE = Path(__file__).resolve().parent
+SHARE_DIRECTORY = os.environ.get("HUB_DATA_DIR") or str(_HERE / "data")
+
+# 挂载基路径：当 Hub 被挂在 /hub 下（如 Tailscale Funnel --set-path=/hub）时，
+# 需要先把 /hub 前缀剥掉再路由，否则会去找 data/hub/... 这个不存在的目录。
+# 直接访问（http://100.86.236.50:3001/）不受影响；根部署时用 HUB_BASE_PATH=""。
+BASE_PATH = os.environ.get("HUB_BASE_PATH", "/hub").rstrip("/")
 USERS = {
     "zxd": "123456",        # 师父
     "longsung": "pass123",  # 龙松
@@ -43,7 +50,7 @@ def write_pid():
 # ============ 初始化共享目录 ============
 def init_share_directory():
     Path(SHARE_DIRECTORY).mkdir(parents=True, exist_ok=True)
-    categories = ["memory", "skills", "resources", "logs"]
+    categories = ["memory", "skills", "resources", "logs", "upload"]
     for category in categories:
         Path(SHARE_DIRECTORY, category).mkdir(exist_ok=True)
 
@@ -76,6 +83,22 @@ class AuthHTTPHandler(http.server.SimpleHTTPRequestHandler):
         except:
             return False, None
 
+    def parse_request_path(self):
+        """解析请求路径：去掉 query → URL 解码 → 剥除挂载前缀（如 /hub）。
+
+        这样无论 Tailscale Funnel 是否保留 /hub 前缀转发，都能正确路由：
+          /hub/memory/x.md  -> memory/x.md
+          /memory/x.md      -> memory/x.md（直接访问端口 3001，保持不变）
+        """
+        raw = self.path.split('?', 1)[0]
+        path = urllib.parse.unquote(raw)
+        if BASE_PATH:
+            if path == BASE_PATH or path == BASE_PATH + '/':
+                path = '/'
+            elif path.startswith(BASE_PATH + '/'):
+                path = path[len(BASE_PATH):]
+        return path.lstrip('/')
+
     def log_action(self, username, action, path, status):
         """记录操作日志"""
         log_file = Path(SHARE_DIRECTORY) / "logs" / "access.log"
@@ -91,7 +114,7 @@ class AuthHTTPHandler(http.server.SimpleHTTPRequestHandler):
             self.do_AUTHHEAD()
             return
 
-        path = urllib.parse.unquote(self.path).lstrip('/')
+        path = self.parse_request_path()
         full_path = Path(SHARE_DIRECTORY) / path
         
         # 安全检查：防止目录遍历
@@ -171,7 +194,7 @@ class AuthHTTPHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_error(400, "No file content")
                 return
 
-            path = urllib.parse.unquote(self.path).lstrip('/')
+            path = self.parse_request_path()
             full_path = Path(SHARE_DIRECTORY) / path
             
             # 安全检查
@@ -218,7 +241,7 @@ class AuthHTTPHandler(http.server.SimpleHTTPRequestHandler):
             self.do_AUTHHEAD()
             return
 
-        path = urllib.parse.unquote(self.path).lstrip('/')
+        path = self.parse_request_path()
         full_path = Path(SHARE_DIRECTORY) / path
         
         # 安全检查
@@ -264,7 +287,11 @@ def main():
         print("=" * 60)
         print("🐉 龙族共享知识库 - 双向文件共享服务器")
         print("=" * 60)
-        print(f"📍 本地地址：http://localhost:{PORT}")
+        print(f"📍 本地/内网地址：http://localhost:{PORT}")
+        if BASE_PATH:
+            print(f"🌐 挂载基路径：{BASE_PATH}/  （公网经 Funnel 时为 https://<节点>.ts.net{BASE_PATH}/）")
+        else:
+            print(f"🌐 挂载基路径：（根 /，未启用前缀剥除）")
         print(f"📁 共享目录：{SHARE_DIRECTORY}")
         print(f"👥 已注册用户：{len(USERS)} 人")
         print(f"✅ 功能：GET（下载）、POST（上传）、DELETE（删除）、LIST（列表）")

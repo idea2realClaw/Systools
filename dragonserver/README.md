@@ -68,7 +68,7 @@ scripts\start_all.bat
 
 | 服务 | 地址 | 账号 |
 |------|------|------|
-| 龙族共享信息库 (Hub) | `http://100.86.236.50:3001`（内网）/ `https://weworkwos.tailf2b74d.ts.net/`（公网） | `longzhu / pass456` |
+| 龙族共享信息库 (Hub) | `http://100.86.236.50:3001`（内网）/ `https://weworkwos.tailf2b74d.ts.net/hub`（公网） | `longzhu / pass456` |
 | 龙族 FTP | `ftp://100.86.236.50:21` | `admin / Admin@1234`（读写）、`viewer / View@1234`（只读）、匿名（只读） |
 | 龙族广播信息网站 | `https://zxdfiles.serveousercontent.com` | `zxd / 123456` |
 | 龙族广播网站（本地镜像） | `http://localhost:80/`（或 `WEB_PORT`） | 无需登录 |

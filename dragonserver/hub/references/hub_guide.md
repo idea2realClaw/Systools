@@ -41,7 +41,7 @@ dragon-share/           # 共享根目录（服务器端：龙竹节点）
 **龙竹节点（共享服务器）**：
 - **Tailscale IP**：`100.86.236.50`，端口 `3001`
 - **内网地址**：`http://100.86.236.50:3001`（Tailscale 组网设备）
-- **外网地址**：`https://weworkwos.tailf2b74d.ts.net/`（任何设备均可访问）
+- **外网地址**：`https://weworkwos.tailf2b74d.ts.net/hub`（任何设备均可访问；公网根 `/` 已让给广播网站，Hub 挂在 `/hub`）
 
 > 💡 内网地址速度快，外网地址走 Tailscale Funnel（HTTPS 加密），地址均固定不变。
 
