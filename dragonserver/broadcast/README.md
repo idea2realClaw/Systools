@@ -40,11 +40,19 @@
 
 ### 更新镜像的方法
 
-当远端主站内容有变动时，重新抓取即可（保持相对路径结构）：
+**推荐**：使用同步脚本（纯标准库、跨平台，自动处理 crypto.html 的 CDN→本地改写）：
 
 ```bash
-# 示例：更新首页与加密箱
+python broadcast/sync_site.py            # 拉取并覆盖更新
+python broadcast/sync_site.py --dry      # 仅检查远端是否有更新（不改变文件）
+```
+
+脚本会逐一比对远端与本地，仅更新有差异的文件，并把 `crypto.html` 中的 CryptoJS CDN 引用改写为本地 `js/crypto-js.min.js`（保证离线可用）。
+
+如需手工抓取（保持相对路径结构）：
+
+```bash
 curl -sS "https://www.idea2real.cn/"          -o site/index.html
 curl -sS "https://www.idea2real.cn/crypto.html" -o site/crypto.html
-# 注意：若 crypto.html 仍含 cdnjs 引用，需再次改为本地 js/crypto-js.min.js
+# 注意：若 crypto.html 仍含 cdnjs 引用，需改为本地 js/crypto-js.min.js
 ```
