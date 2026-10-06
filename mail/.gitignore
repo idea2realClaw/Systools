@@ -1,0 +1,4 @@
+# mail skill runtime artifacts & caches — never commit
+__pycache__/
+*.pyc
+mail-163/scripts/*.json
