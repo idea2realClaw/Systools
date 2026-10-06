@@ -127,6 +127,20 @@ python broadcast\sync_site.py         :: 正式同步
 > ⚠️ **FTP 无法经公网访问**：Tailscale Funnel 只支持 HTTP/HTTPS（443/8443/10000），
 > 不支持 21 端口。要从公网维护请用方式 2/3/4。
 
+### 防火墙：无需额外配置
+
+Windows 防火墙虽处于启用状态，但已存在 **`python.exe` 的入站允许规则**（TCP/UDP、
+本地端口「任何」、配置文件 专用+公用），且覆盖了本机两个解释器：
+
+- `C:\users\zhuxi\.workbuddy\binaries\python\versions\3.13.12\python.exe`（Hub / WebUI / 广播网站）
+- `C:\users\zhuxi\appdata\local\programs\python\python312\python.exe`（FTP）
+
+故 21 / 80 / 3001 / 8080 外部设备均可直连，**不必再手工加端口规则**。
+`ftp\add_ftp_firewall_rules.bat` 仅作备用（将来改用 nginx 等非 Python 程序托管时才需要）。
+
+> 排查提示：判定端口是否放行，**不能只查按端口命名的规则**（如 `FTP Server Port 21`），
+> 还要查**按程序放行**的规则（这类规则端口是「任何」）。只查前者会误判为"被墙"。
+
 ## 📝 注意事项
 
 - **数据目录统一在 `D:\DragonServer\`**（2026-10-06 师父规定）：`ftp`=FTP根目录、`www`=网站根目录、`hub`=Hub数据目录。代码在 `D:\Github\Systools\dragonserver`，数据与代码分离，迁移/重装不影响数据。
