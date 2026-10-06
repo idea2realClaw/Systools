@@ -6,8 +6,8 @@
 
 【FTP服务器信息】
 - 服务器地址（内网）：100.86.236.50:21
-- 服务器域名（Tailscale）：weworkwos.tailf2b74d.ts.net:21
-- 共享目录：D:\ClawData\WorkBuddy\ftproot（已更新）
+- 服务器域名（Tailscale 内网，仅 VPN 内可连；注：公网 Funnel 不转发 21 端口，FTP 无法走公网）：weworkwos.tailf2b74d.ts.net:21
+- 共享目录：D:\DragonServer\ftp（已迁移至专用目录）
 - 端口：21（标准FTP端口）
 - 被动模式端口范围：60000-60100（已配置，适合NAT穿透）
 
@@ -27,18 +27,28 @@
    - 密码：任意邮箱地址（或留空）
    - 权限：仅列出、下载
 
+4. 网站维护账号（远程维护网站，可经公网 Funnel 访问）
+   - 用户名：web
+   - 密码：Web@1234
+   - 根目录：D:\DragonServer\www（网站根目录）
+   - 访问方式（HTTP，非 FTP）：
+     - 内网/Tailscale：http://100.86.236.50/   或   http://weworkwos.tailf2b74d.ts.net/
+     - 公网 Funnel：https://weworkwos.tailf2b74d.ts.net/   （443 端口，公网可直连，适合在外远程维护网站）
+   - 权限：网站根目录读写（上传、替换网页/资源文件）
+   - 说明：此账号走 HTTP(80)/HTTPS(443)；FTP 的 21 端口 Funnel 不转发，故 FTP 无法走公网，远程维护网站请使用此 web 账号。
+
 【外网用户访问步骤】
 1. 确保已安装Tailscale客户端，并登录账号：idea2realsoft@
 2. 连接Tailscale VPN（设备会自动获得100.x.x.x内网IP）
 3. 使用FTP客户端连接以下地址之一：
    - ftp://100.86.236.50:21
-   - ftp://weworkwos.tailf2b74d.ts.net:21
+   - 注意：公网 Funnel 不转发 21 端口，FTP 无法经公网访问；请始终使用上述内网地址（需先连 Tailscale VPN），勿用 weworkwos.tailf2b74d.ts.net:21 形式从公网连接
 4. 输入对应账号密码即可访问
 
 【内网用户访问步骤】
 若在同一局域网（如WeWork办公室），可直接使用：
 - ftp://100.86.236.50:21
-- 或 ftp://10.5.40.255:21（WLAN IP）
+- 或 ftp://10.0.0.1:21（WLAN IP）
 
 【推荐FTP客户端】
 - FileZilla（跨平台，免费）
@@ -48,7 +58,7 @@
 
 【注意事项】
 1. 请勿将账号密码泄露给非师门人员
-2. 上传文件请放在 ftproot 目录下，勿随意删除他人文件
+2. 上传文件请放在 ftp 根目录下，勿随意删除他人文件
 3. 如需大文件传输，建议使用被动模式（客户端默认支持）
 4. 文件名支持中文，服务器编码为 UTF-8
 5. 服务器24小时运行，如有故障请及时通知龙竹
