@@ -34,6 +34,11 @@ function renderHub(data) {
   setStatusDot(card, data.status);
   setElapsed(card, data.elapsed_ms);
   const box = document.getElementById("hub-files");
+  const addr = card.querySelector(".addr");
+  const link = document.getElementById("hub-link");
+  const url = data.url || "https://weworkwos.tailf2b74d.ts.net/hub/";
+  if (addr) addr.textContent = url;
+  if (link) link.href = url;
 
   if (data.status === "up") {
     setSummary(card, `路径 ${esc(data.path || "/")} · 共 ${data.count} 项 · 账号 longzhu`);
@@ -54,6 +59,11 @@ function renderFtp(data) {
   setStatusDot(card, data.status);
   setElapsed(card, data.elapsed_ms);
   const box = document.getElementById("ftp-files");
+  const addr = card.querySelector(".addr");
+  const link = document.getElementById("ftp-link");
+  const url = data.url || "ftp://weworkwos.tailf2b74d.ts.net:21";
+  if (addr) addr.textContent = url;
+  if (link) link.href = url;
 
   if (data.status === "up") {
     setSummary(card, `根目录共 ${data.count} 项 · 匿名只读`);

@@ -37,6 +37,12 @@ FTP_PORT = 21
 BROADCAST_URL = "https://www.idea2real.cn"
 BROADCAST_AUTH = ("zxd", "123456")
 
+# ============ 对外展示地址（区别于上面内网探测地址） ============
+# Hub 经 Tailscale Funnel 暴露：--set-path /hub/ -> localhost:3001
+HUB_PUBLIC_URL = "https://weworkwos.tailf2b74d.ts.net/hub/"
+# FTP 端口 21 不被 Funnel 转发，仅能经 Tailscale 内网域名访问（师兄弟均在 Tailscale 内网）
+FTP_PUBLIC_URL = "ftp://weworkwos.tailf2b74d.ts.net:21"
+
 # 本地广播镜像（broadcast/server.py）实际监听端口记录
 WEB_PORT_FILE = TMP_DIR / "web.port"
 
@@ -74,7 +80,7 @@ def probe_hub(path="/"):
             return {
                 "status": "up",
                 "elapsed_ms": elapsed,
-                "url": HUB_URL,
+                "url": HUB_PUBLIC_URL,
                 "path": data.get("path", path),
                 "count": len(items),
                 "items": items[:300],
@@ -83,14 +89,14 @@ def probe_hub(path="/"):
         return {
             "status": "auth-error" if e.code in (401, 403) else "down",
             "elapsed_ms": round((time.time() - t0) * 1000),
-            "url": HUB_URL,
+            "url": HUB_PUBLIC_URL,
             "error": f"HTTP {e.code}",
         }
     except Exception as e:
         return {
             "status": "down",
             "elapsed_ms": round((time.time() - t0) * 1000),
-            "url": HUB_URL,
+            "url": HUB_PUBLIC_URL,
             "error": str(e),
         }
 
@@ -112,6 +118,7 @@ def probe_ftp():
             "status": "up",
             "elapsed_ms": elapsed,
             "host": f"{FTP_HOST}:{FTP_PORT}",
+            "url": FTP_PUBLIC_URL,
             "count": len(files),
             "files": files[:300],
         }
@@ -120,6 +127,7 @@ def probe_ftp():
             "status": "down",
             "elapsed_ms": round((time.time() - t0) * 1000),
             "host": f"{FTP_HOST}:{FTP_PORT}",
+            "url": FTP_PUBLIC_URL,
             "error": str(e),
         }
 
