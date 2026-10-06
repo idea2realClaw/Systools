@@ -6,7 +6,7 @@
   1. 龙族共享信息库 (Hub, http://127.0.0.1:3001)
   2. 龙族 FTP 服务器 (ftp://127.0.0.1:21)
   3. 龙族广播信息网站 (https://zxdfiles.serveousercontent.com)
-临时缓存写入项目根 .tmp 目录。
+临时缓存写入统一临时目录 D:\tmp。
 """
 import os
 import re
@@ -24,7 +24,8 @@ import ftplib
 
 # ============ 配置 ============
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TMP_DIR = PROJECT_ROOT / ".tmp"
+# 临时文件统一放 D:\tmp（师父规定：不要到处乱建临时目录）
+TMP_DIR = Path(os.environ.get("DRAGON_TMP") or r"D:\tmp")
 TMP_DIR.mkdir(parents=True, exist_ok=True)
 PID_FILE = TMP_DIR / "webui.pid"
 PORT = 8080

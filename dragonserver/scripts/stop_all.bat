@@ -3,12 +3,14 @@ chcp 65001 >nul
 setlocal enabledelayedexpansion
 title 🐉 龙族服务统一停止器
 set ROOT=D:\Github\Systools\dragonserver
+REM 统一临时目录（PID 文件在此），师父规定临时文件一律只在 D:\tmp
+if not defined DRAGON_TMP set DRAGON_TMP=D:\tmp
 
 echo =========================================
 echo   🐉 龙族服务统一停止
 echo =========================================
 for %%f in (hub ftp webui web) do (
-  set PIDFILE=%ROOT%\.tmp\%%f.pid
+  set PIDFILE=%DRAGON_TMP%\%%f.pid
   if exist "!PIDFILE!" (
     set /p PID=<"!PIDFILE!"
     if defined PID (

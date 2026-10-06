@@ -9,17 +9,36 @@ import http.server
 import socketserver
 import urllib.parse
 import os
+import sys
 import json
 import base64
 from pathlib import Path
 from datetime import datetime
 
+
+def direct_unlink(path):
+    """直接删除文件，绕过 WorkBuddy 的安全删除 shim。
+
+    WorkBuddy 在系统/managed Python 注入的 sitecustomize 会把 os.remove /
+    Path.unlink 重定向到回收站；SHFileOperationW 失败时抛 errno=None 的
+    OSError，导致 Hub 的 DELETE 返回 500。Hub 的删除语义就是真删除。
+    """
+    p = str(path)
+    if sys.platform == "win32":
+        import ctypes
+        if ctypes.windll.kernel32.DeleteFileW(p):
+            return
+        err = ctypes.get_last_error()
+        raise OSError(err if err else 1, "删除失败", p)
+    os.remove(p)
+
 # ============ 配置 ============
 PORT = 3001
 
-# 共享目录：按本脚本所在目录推导（迁移/改名都不会失效）；可用环境变量 HUB_DATA_DIR 覆盖
-_HERE = Path(__file__).resolve().parent
-SHARE_DIRECTORY = os.environ.get("HUB_DATA_DIR") or str(_HERE / "data")
+# 龙族统一数据根目录：D:\DragonServer（ftp / www / hub）
+# 共享目录为 D:\DragonServer\hub；可用环境变量 HUB_DATA_DIR / DRAGON_ROOT 覆盖
+DRAGON_ROOT = os.environ.get("DRAGON_ROOT") or r"D:\DragonServer"
+SHARE_DIRECTORY = os.environ.get("HUB_DATA_DIR") or str(Path(DRAGON_ROOT) / "hub")
 
 # 挂载基路径：当 Hub 被挂在 /hub 下（如 Tailscale Funnel --set-path=/hub）时，
 # 需要先把 /hub 前缀剥掉再路由，否则会去找 data/hub/... 这个不存在的目录。
@@ -38,7 +57,9 @@ USERS = {
 }
 
 # ============ PID 文件（统一启停用） ============
-PID_FILE = Path(__file__).resolve().parent.parent / ".tmp" / "hub.pid"
+# 临时文件统一放 D:\tmp（师父规定：不要到处乱建临时目录）
+TMP_ROOT = Path(os.environ.get("DRAGON_TMP") or r"D:\tmp")
+PID_FILE = TMP_ROOT / "hub.pid"
 
 def write_pid():
     try:
@@ -257,7 +278,7 @@ class AuthHTTPHandler(http.server.SimpleHTTPRequestHandler):
         try:
             if full_path.exists():
                 if full_path.is_file():
-                    full_path.unlink()
+                    direct_unlink(full_path)
                     response = {"status": "success", "message": f"File deleted: {path}"}
                 else:
                     response = {"status": "error", "message": "Cannot delete directory"}

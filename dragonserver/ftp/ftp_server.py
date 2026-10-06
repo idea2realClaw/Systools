@@ -38,10 +38,14 @@ class DirectDeleteFS(AbstractedFS):
             raise OSError(ctypes.get_last_error() or 1, "删除目录失败", str(path))
 
 # ─────────────── 配置区 ───────────────
-# 共享目录按脚本自身位置推导（迁移目录不会失效），可用环境变量 FTP_ROOT 覆盖
-FTP_ROOT     = os.environ.get("FTP_ROOT") or str(Path(__file__).resolve().parent / "ftproot")
-# 网站根目录（broadcast/site），供 web 账号远程维护站点内容
-WEB_ROOT     = str(Path(__file__).resolve().parent.parent / "broadcast" / "site")
+# 龙族统一数据根目录：D:\DragonServer（ftp / www / hub）
+# 可用环境变量 FTP_ROOT / WEB_ROOT 覆盖（测试或临时改址用）
+DRAGON_ROOT  = os.environ.get("DRAGON_ROOT") or r"D:\DragonServer"
+FTP_ROOT     = os.environ.get("FTP_ROOT") or str(Path(DRAGON_ROOT) / "ftp")
+# 网站根目录（D:\DragonServer\www），供 web 账号远程维护站点内容
+WEB_ROOT     = os.environ.get("WEB_ROOT") or str(Path(DRAGON_ROOT) / "www")
+# 临时文件统一放 D:\tmp（师父规定：不要到处乱建临时目录）
+TMP_ROOT     = os.environ.get("DRAGON_TMP") or r"D:\tmp"
 FTP_PORT     = 21                          # FTP 端口（标准端口）
 PASSIVE_PORT_RANGE = (60000, 60100)        # 被动模式端口范围
 
@@ -105,11 +109,10 @@ def main():
     server.max_cons = 256
     server.max_cons_per_ip = 10
 
-    # 写入 PID 文件（统一启停用）
+    # 写入 PID 文件（统一启停用）—— 临时文件一律放 D:\tmp
     try:
-        _pid_dir = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".tmp"))
-        os.makedirs(_pid_dir, exist_ok=True)
-        with open(os.path.join(_pid_dir, "ftp.pid"), "w") as _pf:
+        os.makedirs(TMP_ROOT, exist_ok=True)
+        with open(os.path.join(TMP_ROOT, "ftp.pid"), "w") as _pf:
             _pf.write(str(os.getpid()))
     except Exception:
         pass

@@ -65,7 +65,10 @@ _ZT_DATA = [
 MANIFEST += [(f"/zhuantizi/data/{n}", f"zhuantizi/data/{n}") for n in _ZT_DATA]
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-SITE_DIR = PROJECT_ROOT / "site"
+# 龙族统一数据根目录：D:\DragonServer（ftp / www / hub）
+# 站点内容在 D:\DragonServer\www，可用环境变量 WEB_ROOT 覆盖
+DRAGON_ROOT = Path(os.environ.get("DRAGON_ROOT") or r"D:\DragonServer")
+SITE_DIR = Path(os.environ.get("WEB_ROOT") or str(DRAGON_ROOT / "www"))
 TIMEOUT = 120   # 字库单文件最大 6.8MB, 超时给足
 
 UA = {"User-Agent": "Mozilla/5.0 (compatible; DragonServer-Sync/1.0)"}

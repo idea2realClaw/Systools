@@ -25,8 +25,11 @@ from pathlib import Path
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-WEB_ROOT = PROJECT_ROOT / "site"
-TMP_DIR = PROJECT_ROOT.parent / ".tmp"
+# 龙族统一数据根目录：D:\DragonServer（ftp / www / hub）
+DRAGON_ROOT = Path(os.environ.get("DRAGON_ROOT") or r"D:\DragonServer")
+WEB_ROOT = Path(os.environ.get("WEB_ROOT") or str(DRAGON_ROOT / "www"))
+# 临时文件统一放 D:\tmp（师父规定：不要到处乱建临时目录）
+TMP_DIR = Path(os.environ.get("DRAGON_TMP") or r"D:\tmp")
 TMP_DIR.mkdir(parents=True, exist_ok=True)
 PID_FILE = TMP_DIR / "web.pid"
 

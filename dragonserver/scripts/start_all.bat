@@ -6,15 +6,19 @@ set PY_HUB=C:\Users\zhuxi\.workbuddy\binaries\python\versions\3.13.12\python.exe
 set PY_FTP=C:\Users\zhuxi\AppData\Local\Programs\Python\Python312\python.exe
 set PY_UI=C:\Users\zhuxi\.workbuddy\binaries\python\versions\3.13.12\python.exe
 
+REM 关闭 WorkBuddy 安全删除 shim（对所有服务生效）：
+REM 它把 os.remove 改走回收站，失败时抛 errno=None 的 OSError，
+REM 会让 FTP 的 DELE 崩断连接、Hub 的 DELETE 返回 500。
+set CODEBUDDY_SAFE_DELETE_ENABLED=0
+REM 统一临时目录（PID 文件在此），师父规定临时文件一律只在 D:\tmp
+if not defined DRAGON_TMP set DRAGON_TMP=D:\tmp
+
 echo =========================================
 echo   🐉 龙族服务统一启动
 echo =========================================
 echo  [1/4] 启动 龙族Hub  (3001) ...
 start "" /B "%PY_HUB%" "%ROOT%\hub\sharing_server.py"
 echo  [2/4] 启动 龙族FTP  (21) ...
-REM 关闭 WorkBuddy 安全删除 shim：它把 os.remove 改走回收站，
-REM 失败时抛 errno=None 的 OSError，会让 FTP 的 DELE 直接崩断连接。
-set CODEBUDDY_SAFE_DELETE_ENABLED=0
 start "" /B "%PY_FTP%" "%ROOT%\ftp\ftp_server.py"
 echo  [3/4] 启动 监控面板 (8080) ...
 start "" /B "%PY_UI%" "%ROOT%\webui\server.py"

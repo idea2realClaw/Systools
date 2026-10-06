@@ -18,24 +18,18 @@ dragonserver/
 │   ├── start_hub.sh       #   macOS/Linux 启动器（含 Cloudflare Tunnel）
 │   ├── SKILL.md
 │   ├── references/hub_guide.md
-│   └── data/              #   共享信息库数据（原 dragon-share）
-│       ├── MEMORY.md
-│       ├── memory/        #   各徒弟 MEMORY.md
-│       ├── skills/        #   共享 Skill（zip）
-│       ├── resources/
-│       ├── logs/access.log
-│       └── upload/
+│   └── data/              #   ⛔ 已迁出 -> D:\DragonServer\hub
 ├── ftp/                   # 龙族 FTP 服务器（端口 21）
 │   ├── ftp_server.py      #   pyftpdlib 实现
 │   ├── start_ftp_server.bat
 │   ├── add_ftp_firewall_rules.bat
 │   ├── ftp_guide_email.txt
-│   └── ftproot/          #   FTP 根目录
+│   └── ftproot/           #   ⛔ 已迁出 -> D:\DragonServer\ftp
 ├── broadcast/             # 龙族广播信息网站（www.idea2real.cn 本地镜像 + 缺省Web服务器）
 │   ├── README.md          #   网站地址 / 账号 / 用途 / 镜像说明
 │   ├── server.py          #   缺省静态Web服务器（端口 80，纯标准库，零依赖）
 │   ├── sync_site.py       #   镜像同步脚本（拉取 www.idea2real.cn）
-│   └── site/              #   镜像内容（index.html / crypto.html / zhuantizi/ / js/）
+│   └── site/              #   ⛔ 已迁出 -> D:\DragonServer\www
 ├── webui/                 # 监控面板前端
 │   ├── server.py          #   后端（端口 8080，仅标准库）
 │   ├── templates/index.html
@@ -45,6 +39,15 @@ dragonserver/
 │   └── stop_all.bat       # 一键停止（读取 .tmp/*.pid）
 └── README.md
 ```
+
+> 📦 **数据与代码分离**（2026-10-06 起）：所有业务数据统一放 `D:\DragonServer\`：
+> ```
+> D:\DragonServer\ftp\   FTP 根目录
+> D:\DragonServer\www\   网站根目录（镜像内容）
+> D:\DragonServer\hub\   Hub 共享库数据
+> D:\tmp\                统一临时目录（PID 文件等）
+> ```
+> 本目录只放**代码**。
 
 ## 🚀 快速启动
 
@@ -69,7 +72,7 @@ scripts\start_all.bat
 | 服务 | 地址 | 账号 |
 |------|------|------|
 | 龙族共享信息库 (Hub) | `http://100.86.236.50:3001`（内网）/ `https://weworkwos.tailf2b74d.ts.net/hub`（公网） | `longzhu / pass456` |
-| 龙族 FTP | `ftp://100.86.236.50:21` | `admin / Admin@1234`（读写，**ftproot**）、`viewer / View@1234`（只读）、`web / Web@1234`（读写，**broadcast/site 网站根目录**）、匿名（只读） |
+| 龙族 FTP | `ftp://100.86.236.50:21` | `admin / Admin@1234`（读写，`D:\DragonServer\ftp`）、`viewer / View@1234`（只读）、`web / Web@1234`（读写，**`D:\DragonServer\www` 网站根目录**）、匿名（只读） |
 | 龙族广播信息网站 | `https://zxdfiles.serveousercontent.com` | `zxd / 123456` |
 | 龙族广播网站（本地镜像） | `http://localhost:80/`（或 `WEB_PORT`） | 无需登录 |
 | 监控面板 (WebUI) | `http://localhost:8080` | 无需登录 |
@@ -115,7 +118,7 @@ python broadcast\sync_site.py         :: 正式同步
 ```
 
 > ⚠️ **重要**：同步会**无条件覆盖**本地同名文件。若曾用 FTP/手工改过本地，
-> 旧版会自动备份到 `broadcast/site/.backups/<时间戳>/` 再覆盖，不会丢。
+> 旧版会自动备份到 `D:\DragonServer\www\.backups/<时间戳>/` 再覆盖，不会丢。
 
 ### 方式 4：Git（私有仓库）
 
@@ -126,7 +129,8 @@ python broadcast\sync_site.py         :: 正式同步
 
 ## 📝 注意事项
 
-- Hub 数据目录在 `hub/data`，FTP 根目录在 `ftp/ftproot`，广播镜像根目录在 `broadcast/site`，均已从原 `D:\ClawData\WorkBuddy` 迁移至此统一管理。
+- **数据目录统一在 `D:\DragonServer\`**（2026-10-06 师父规定）：`ftp`=FTP根目录、`www`=网站根目录、`hub`=Hub数据目录。代码在 `D:\Github\Systools\dragonserver`，数据与代码分离，迁移/重装不影响数据。
+- **临时文件一律只放 `D:\tmp`**（PID 文件、缓存等），不要在别处建临时目录。
 - FTP 服务会关闭 WorkBuddy 的安全删除 shim（`CODEBUDDY_SAFE_DELETE_ENABLED=0`）并使用 `DirectDeleteFS` 直接删除：该 shim 把 `os.remove` 改走回收站，失败时抛 `errno=None` 的 OSError，会让 pyftpdlib 的 `DELE` 崩断连接。
 - `.tmp/` 用于存放 PID 文件与临时缓存，请勿将其作为长期数据存储。
 - FTP 服务依赖 `pyftpdlib`，本机位于系统 Python 3.12：`C:\Users\zhuxi\AppData\Local\Programs\Python\Python312\python.exe`
