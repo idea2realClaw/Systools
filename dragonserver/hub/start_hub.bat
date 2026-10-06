@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title 🐉 龙族共享知识库 - 龙竹节点
+title Longzu Share Hub - Longzhu node
 
 set ROOT=D:\Github\Systools\dragonserver
 set SHARE_DIR=%ROOT%\hub\data
@@ -20,20 +20,20 @@ if %ERRORLEVEL% neq 0 (
 )
 for /f "tokens=1" %%a in ('"%TS_PATH%" ip -4 2^>nul') do set TS_IP=%%a
 
-echo 📍 Tailscale IP: %TS_IP%
-echo 📁 共享目录:   %SHARE_DIR%
-echo 🌐 内网地址:   http://%TS_IP%:3001
-echo 🌐 外网地址:   https://weworkwos.tailf2b74d.ts.net/hub
+echo Tailscale IP: %TS_IP%
+echo Share dir:    %SHARE_DIR%
+echo LAN URL:      http://%TS_IP%:3001
+echo Public URL:   https://weworkwos.tailf2b74d.ts.net/hub
 echo.
-echo 💡 其他徒弟配置（内网）: python dragon_sync.py config set server http://%TS_IP%:3001
+echo Other members (LAN): python dragon_sync.py config set server http://%TS_IP%:3001
 echo.
-echo 🔓 确保 Hub 的公网 /hub 挂载存在（不触碰根目录，根已让给广播网站）...
+echo Ensuring Hub public /hub mount (root is reserved for the broadcast site)...
 "%TS_PATH%" funnel --bg --set-path=/hub/ http://localhost:3001 --yes 2>nul
-if %ERRORLEVEL% equ 0 (echo ✅ /hub 挂载已就绪) else (echo ⚠️ 挂载失败，仅内网可访问)
+if %ERRORLEVEL% equ 0 (echo OK: /hub mount ready) else (echo WARN: mount failed, LAN only)
 echo.
-echo 开始启动 Hub 服务...
+echo Starting Hub service...
 cd /d "%ROOT%\hub"
 "%PY%" sharing_server.py
 echo.
-echo 📝 服务器已停止（如需关闭 Funnel 运行: tailscale funnel off）
+echo Server stopped (to close Funnel run: tailscale funnel off)
 pause
