@@ -5,7 +5,7 @@
 监控三路龙族服务：
   1. 龙族共享信息库 (Hub, http://127.0.0.1:3001)
   2. 龙族 FTP 服务器 (ftp://127.0.0.1:21)
-  3. 龙族广播信息网站 (https://zxdfiles.serveousercontent.com)
+  3. 龙族广播信息网站 (https://www.idea2real.cn)
 临时缓存写入统一临时目录 D:\tmp。
 """
 import os
@@ -34,7 +34,7 @@ HUB_URL = "http://127.0.0.1:3001/"
 HUB_AUTH = ("longzhu", "pass456")
 FTP_HOST = "127.0.0.1"
 FTP_PORT = 21
-BROADCAST_URL = "https://zxdfiles.serveousercontent.com"
+BROADCAST_URL = "https://www.idea2real.cn"
 BROADCAST_AUTH = ("zxd", "123456")
 
 # 本地广播镜像（broadcast/server.py）实际监听端口记录
@@ -178,17 +178,15 @@ def get_status():
     }
 
 
+WEB_MIRROR_URL = "https://weworkwos.tailf2b74d.ts.net/"
+
 def probe_web():
-    """探测本地广播镜像（broadcast/server.py 缺省Web服务器）。
-    端口取自 .tmp/web.port（缺省 80），探测首页可达性与标题。"""
+    """探测龙族广播网站（备用镜像）。
+    备用镜像 = 本地广播镜像（broadcast/server.py）经 Tailscale Funnel 暴露的公网地址。"""
     t0 = time.time()
+    url = WEB_MIRROR_URL
     try:
-        port = int(WEB_PORT_FILE.read_text().strip()) if WEB_PORT_FILE.exists() else 80
-    except Exception:
-        port = 80
-    url = f"http://127.0.0.1:{port}/"
-    try:
-        with urlopen(url, timeout=5) as resp:
+        with urlopen(url, timeout=10) as resp:
             body = resp.read().decode(errors="ignore")
             elapsed = round((time.time() - t0) * 1000)
             title = ""
@@ -198,14 +196,13 @@ def probe_web():
             return {
                 "status": "up",
                 "elapsed_ms": elapsed,
-                "url": f"http://localhost:{port}/",
-                "port": port,
+                "url": url,
                 "title": title,
                 "bytes": len(body),
             }
     except HTTPError as e:
         return {
-            "status": "down",
+            "status": "auth-error" if e.code in (401, 403) else "down",
             "elapsed_ms": round((time.time() - t0) * 1000),
             "url": url,
             "error": f"HTTP {e.code}",

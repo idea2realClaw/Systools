@@ -127,9 +127,9 @@ curl --noproxy '*' ftp://127.0.0.1:21/      # 应 125（匿名可列）
 
 ### 广播信息网站（外网主站）
 
-- 地址：`https://zxdfiles.serveousercontent.com`
-- 账号：`zxd` / `123456`
-- 本地镜像：`http://localhost:80`（无需登录，镜像内容来自 `D:\DragonServer\www`）
+- 地址：`https://www.idea2real.cn`
+- 账号：`zxd` / `123456`（如主站已改为公开访问，则无需登录）
+- 备用镜像：`https://weworkwos.tailf2b74d.ts.net/`（公网 Funnel，镜像内容来自 `D:\DragonServer\www`，无需登录）
 
 ### 监控面板 WebUI
 

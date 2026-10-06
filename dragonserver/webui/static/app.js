@@ -87,13 +87,13 @@ function renderWeb(data) {
   setElapsed(card, data.elapsed_ms);
   const addr = card.querySelector(".addr");
   const link = document.getElementById("web-link");
-  const port = data.port || 80;
-  addr.textContent = "http://127.0.0.1:" + port;
-  link.href = "http://localhost:" + port + "/";
+  const url = data.url || "https://weworkwos.tailf2b74d.ts.net/";
+  addr.textContent = url;
+  link.href = url;
   if (data.status === "up") {
-    setSummary(card, "本地镜像可访问" + (data.title ? " · 标题：" + esc(data.title) : "") + ` · ${fmtSize(data.bytes)}`);
+    setSummary(card, "备用镜像可访问" + (data.title ? " · 标题：" + esc(data.title) : "") + ` · ${fmtSize(data.bytes)}`);
   } else {
-    setSummary(card, "本地镜像未运行：" + esc(data.error || "") + "（运行 start_all.bat 或 broadcast/server.py）");
+    setSummary(card, "备用镜像未运行：" + esc(data.error || "") + "（运行 start_all.bat 或 broadcast/server.py）");
   }
 }
 

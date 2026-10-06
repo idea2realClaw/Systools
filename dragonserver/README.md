@@ -73,8 +73,8 @@ scripts\start_all.bat
 |------|------|------|
 | 龙族共享信息库 (Hub) | `http://100.86.236.50:3001`（内网）/ `https://weworkwos.tailf2b74d.ts.net/hub`（公网） | `longzhu / pass456` |
 | 龙族 FTP | `ftp://100.86.236.50:21` | `admin / Admin@1234`（读写，`D:\DragonServer\ftp`）、`viewer / View@1234`（只读）、`web / Web@1234`（读写，**`D:\DragonServer\www` 网站根目录**）、匿名（只读） |
-| 龙族广播信息网站 | `https://zxdfiles.serveousercontent.com` | `zxd / 123456` |
-| 龙族广播网站（本地镜像） | `http://localhost:80/`（或 `WEB_PORT`） | 无需登录 |
+| 龙族广播信息网站 | `https://www.idea2real.cn` | `zxd / 123456` |
+| 龙族广播网站（备用镜像） | `https://weworkwos.tailf2b74d.ts.net/`（公网 Funnel，镜像内容来自 `D:\DragonServer\www`） | 无需登录 |
 | 监控面板 (WebUI) | `http://localhost:8080` | 无需登录 |
 
 ## 📊 监控面板说明
