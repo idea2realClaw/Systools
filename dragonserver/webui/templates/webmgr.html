@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>🐉 广播网站维护</title>
+<style>
+  :root{
+    --bg:#0f1220; --card:#1a1f35; --accent:#6ea8fe; --text:#e6e9f5;
+    --muted:#8a91b4; --border:#3a4a7a; --danger:#ff7b7b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,'Microsoft YaHei',sans-serif;
+       background:var(--bg);color:var(--text);padding:20px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:16px}
+  .sub code{color:var(--accent)}
+  .bar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .crumbs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px}
+  .crumb{cursor:pointer;color:var(--accent)}
+  .crumb:hover{text-decoration:underline}
+  .btn{background:var(--accent);color:#0f1220;border:none;border-radius:6px;
+       padding:6px 12px;cursor:pointer;font-size:13px}
+  .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+  .btn.danger{background:transparent;border:1px solid var(--danger);color:var(--danger)}
+  .drop{border:2px dashed var(--border);border-radius:12px;background:#141a30;
+        transition:.15s;margin-bottom:14px}
+  .drop.drag{border-color:var(--accent);background:#1a2340}
+  .drop .hint{text-align:center;color:var(--muted);padding:30px}
+  .row{display:flex;align-items:center;gap:12px;padding:8px 12px;
+       background:var(--card);border-radius:8px;margin-bottom:6px}
+  .row .name{flex:1;cursor:pointer;word-break:break-all}
+  .row .meta{color:var(--muted);font-size:12px;white-space:nowrap}
+  .row .acts{display:flex;gap:8px;flex-shrink:0}
+  #status{font-size:13px;color:var(--muted);min-height:18px;margin-top:8px}
+  .empty{color:var(--muted);text-align:center;padding:20px}
+</style>
+</head>
+<body>
+  <h1>🐉 广播网站维护</h1>
+  <div class="sub">拖拽文件到下方区域即可上传到网站根 <code id="root">…</code>。点击文件可下载，可删除。此工具与 FTP <code>web</code> 账号操作的是同一目录，改动经 Funnel 即时生效。</div>
+
+  <div class="bar">
+    <div class="crumbs" id="crumbs"></div>
+    <button class="btn ghost" id="up">上级目录</button>
+    <button class="btn ghost" id="refresh">刷新</button>
+    <button class="btn ghost" id="back">返回监控面板</button>
+  </div>
+
+  <div class="drop" id="drop">
+    <div class="hint">📥 把文件拖到这里上传（可多选）</div>
+  </div>
+
+  <div id="list"></div>
+  <div id="status"></div>
+
+<script>
+const PREFIX = "/api/webmgr";   // 同源挂载在 8080 下
+const state = { path: "" };
+
+function api(p, opts){
+  opts = opts || {};
+  return fetch(p, opts).then(r => r.json());
+}
+function setStatus(t){ document.getElementById("status").textContent = t; }
+function fmt(n){
+  if (n < 1024) return n + " B";
+  if (n < 1048576) return (n/1024).toFixed(1) + " KB";
+  return (n/1048576).toFixed(1) + " MB";
+}
+
+async function load(){
+  setStatus("加载中…");
+  const d = await api(PREFIX + "/list?path=" + encodeURIComponent(state.path));
+  if (d.error){ setStatus("错误: " + d.error); return; }
+  document.getElementById("root").textContent = d.root || "";
+  renderCrumbs(d.path || "");
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  const items = d.items || [];
+  if (!items.length){
+    list.innerHTML = '<div class="empty">（空目录）</div>';
+  }
+  items.forEach(it => {
+    const row = document.createElement("div");
+    row.className = "row";
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = (it.is_dir ? "📂 " : "📄 ") + it.name;
+    if (it.is_dir){
+      name.onclick = () => { state.path = it.rel; load(); };
+    } else {
+      name.onclick = () => download(it.rel);
+    }
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = (it.is_dir ? "" : fmt(it.size) + " · ") + it.mtime;
+    const acts = document.createElement("div");
+    acts.className = "acts";
+    if (!it.is_dir){
+      const dl = document.createElement("button");
+      dl.className = "btn ghost"; dl.textContent = "下载";
+      dl.onclick = () => download(it.rel);
+      acts.appendChild(dl);
+    }
+    const del = document.createElement("button");
+    del.className = "btn danger"; del.textContent = "删除";
+    del.onclick = () => delFile(it.rel);
+    acts.appendChild(del);
+    row.appendChild(name); row.appendChild(meta); row.appendChild(acts);
+    list.appendChild(row);
+  });
+  setStatus("共 " + items.length + " 项");
+}
+
+function renderCrumbs(path){
+  const c = document.getElementById("crumbs");
+  c.innerHTML = "";
+  const parts = path.split("/").filter(Boolean);
+  const mk = (label, p, last) => {
+    const e = document.createElement("span");
+    e.className = "crumb"; e.textContent = label;
+    if (!last) e.onclick = () => { state.path = p; load(); };
+    c.appendChild(e);
+    if (!last){ const s = document.createElement("span"); s.textContent = " / "; c.appendChild(s); }
+  };
+  mk("根", "", parts.length === 0);
+  let acc = "";
+  parts.forEach((p, i) => {
+    acc += (acc ? "/" : "") + p;
+    mk(p, acc, i === parts.length - 1);
+  });
+}
+
+function download(rel){
+  location.href = PREFIX + "/download?path=" + encodeURIComponent(rel);
+}
+async function delFile(rel){
+  if (!confirm("确认删除 " + rel + " ?（删除不可恢复）")) return;
+  const r = await api(PREFIX + "/delete", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({path: rel})
+  });
+  setStatus(r.ok ? "已删除: " + rel : "删除失败: " + (r.error || ""));
+  load();
+}
+
+// 拖拽上传
+const drop = document.getElementById("drop");
+["dragenter","dragover"].forEach(ev =>
+  drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("drag"); }));
+["dragleave","drop"].forEach(ev =>
+  drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("drag"); }));
+drop.addEventListener("drop", e => {
+  const files = e.dataTransfer.files;
+  if (!files.length) return;
+  let i = 0;
+  const next = () => {
+    if (i >= files.length){ setStatus("✅ 全部上传完成"); load(); return; }
+    const f = files[i++];
+    setStatus("上传 " + f.name + " (" + i + "/" + files.length + ") …");
+    fetch(PREFIX + "/upload?path=" + encodeURIComponent(state.path) +
+          "&name=" + encodeURIComponent(f.name), {
+      method: "POST", body: f
+    })
+    .then(r => r.json())
+    .then(j => { if (!j.ok) setStatus("失败: " + (j.error || "")); next(); })
+    .catch(err => { setStatus("失败: " + err); next(); });
+  };
+  next();
+});
+
+document.getElementById("refresh").onclick = load;
+document.getElementById("up").onclick = () => {
+  const p = state.path.split("/").filter(Boolean); p.pop();
+  state.path = p.join("/"); load();
+};
+document.getElementById("back").onclick = () => { location.href = "/"; };
+load();
+</script>
+</body>
+</html>

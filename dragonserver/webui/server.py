@@ -15,6 +15,8 @@ import json
 import time
 import base64
 import threading
+import shutil
+import datetime
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import urlopen, Request
@@ -45,6 +47,20 @@ FTP_PUBLIC_URL = "ftp://weworkwos.tailf2b74d.ts.net:21"
 
 # 本地广播镜像（broadcast/server.py）实际监听端口记录
 WEB_PORT_FILE = TMP_DIR / "web.port"
+
+# 广播网站维护工具 (webmgr) 操作的网站根目录，与 FTP `web` 账号家目录一致
+WWW_ROOT = os.environ.get("DRAGON_WWW") or r"D:\DragonServer\www"
+
+
+def safe_path(root, rel):
+    """把相对路径合并到 root 并校验不越界，越界返回 None。"""
+    rel = (rel or "").strip("/")
+    target = os.path.normpath(os.path.join(root, rel)) if rel else os.path.normpath(root)
+    root_norm = os.path.normpath(root)
+    if target == root_norm or target.startswith(root_norm + os.sep):
+        return target
+    return None
+
 
 _broadcast_cache = {"ts": 0, "data": None}
 _cache_lock = threading.Lock()
@@ -268,6 +284,59 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(probe_web())
             return
 
+        # ---- 广播网站维护工具 (webmgr) ----
+        if route in ("/webmgr", "/webmgr/index.html"):
+            self._send_file(
+                str(PROJECT_ROOT / "webui" / "templates" / "webmgr.html"),
+                "text/html; charset=utf-8",
+            )
+            return
+        if route == "/api/webmgr/list":
+            rel = qs.get("path", [""])[0]
+            base = safe_path(WWW_ROOT, rel)
+            if not base or not os.path.isdir(base):
+                self._send_json({"error": "bad path"}, code=400)
+                return
+            items = []
+            try:
+                for name in sorted(os.listdir(base)):
+                    fp = os.path.join(base, name)
+                    try:
+                        st = os.stat(fp)
+                        items.append({
+                            "name": name,
+                            "rel": (rel.rstrip("/") + "/" + name).lstrip("/"),
+                            "is_dir": os.path.isdir(fp),
+                            "size": st.st_size if os.path.isfile(fp) else 0,
+                            "mtime": datetime.datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M"),
+                        })
+                    except Exception:
+                        continue
+                items.sort(key=lambda x: (not x["is_dir"], x["name"].lower()))
+                self._send_json({"path": rel, "items": items, "root": WWW_ROOT})
+            except Exception as e:
+                self._send_json({"error": str(e)}, code=500)
+            return
+        if route == "/api/webmgr/download":
+            rel = qs.get("path", [""])[0]
+            fp = safe_path(WWW_ROOT, rel)
+            if not fp or not os.path.isfile(fp):
+                self._send_json({"error": "not found"}, code=404)
+                return
+            try:
+                with open(fp, "rb") as f:
+                    data = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Content-Disposition",
+                                'attachment; filename="%s"' % os.path.basename(fp))
+                self.end_headers()
+                self.wfile.write(data)
+            except Exception as e:
+                self._send_json({"error": str(e)}, code=500)
+            return
+
         # 静态文件
         if route in ("/", "/index.html"):
             self._send_file(
@@ -289,6 +358,71 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_file(str(full), ctype)
                 return
         self.send_error(404)
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        route = parsed.path
+        qs = parse_qs(parsed.query)
+
+        if route == "/api/webmgr/upload":
+            rel = qs.get("path", [""])[0]
+            base = safe_path(WWW_ROOT, rel)
+            if not base:
+                self._send_json({"error": "bad path"}, code=400)
+                return
+            if not os.path.isdir(base):
+                try:
+                    os.makedirs(base, exist_ok=True)
+                except Exception:
+                    self._send_json({"error": "bad path"}, code=400)
+                    return
+            name = qs.get("name", [""])[0]
+            if not name:
+                cd = self.headers.get("Content-Disposition", "")
+                m = re.search(r'filename="?([^";]+)"?', cd)
+                if m:
+                    name = m.group(1)
+            if not name or ".." in name or name.startswith("/") or "\\" in name:
+                self._send_json({"error": "bad name"}, code=400)
+                return
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+            except Exception:
+                self._send_json({"error": "bad length"}, code=400)
+                return
+            data = self.rfile.read(length)
+            fp = os.path.join(base, name)
+            try:
+                with open(fp, "wb") as f:
+                    f.write(data)
+                self._send_json({"ok": True, "name": name, "size": len(data)})
+            except Exception as e:
+                self._send_json({"error": str(e)}, code=500)
+            return
+
+        if route == "/api/webmgr/delete":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                obj = json.loads(self.rfile.read(length).decode("utf-8"))
+                rel = obj.get("path", "")
+            except Exception:
+                self._send_json({"error": "bad json"}, code=400)
+                return
+            fp = safe_path(WWW_ROOT, rel)
+            if not fp:
+                self._send_json({"error": "bad path"}, code=400)
+                return
+            try:
+                if os.path.isdir(fp):
+                    shutil.rmtree(fp)
+                else:
+                    os.remove(fp)
+                self._send_json({"ok": True, "path": rel})
+            except Exception as e:
+                self._send_json({"error": str(e)}, code=500)
+            return
+
+        self._send_json({"error": "not found"}, code=404)
 
     def log_message(self, *args):
         pass
