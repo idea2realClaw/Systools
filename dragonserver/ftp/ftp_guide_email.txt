@@ -27,15 +27,15 @@
    - 密码：任意邮箱地址（或留空）
    - 权限：仅列出、下载
 
-4. 网站维护账号（远程维护网站，可经公网 Funnel 访问）
+4. 网站维护账号（经 FTP 维护网站文件，仅内网 / Tailscale 可达）
    - 用户名：web
    - 密码：Web@1234
    - 根目录：D:\DragonServer\www（网站根目录）
-   - 访问方式（HTTP，非 FTP）：
-     - 内网/Tailscale：http://100.86.236.50/   或   http://weworkwos.tailf2b74d.ts.net/
-     - 公网 Funnel：https://weworkwos.tailf2b74d.ts.net/   （443 端口，公网可直连，适合在外远程维护网站）
-   - 权限：网站根目录读写（上传、替换网页/资源文件）
-   - 说明：此账号走 HTTP(80)/HTTPS(443)；FTP 的 21 端口 Funnel 不转发，故 FTP 无法走公网，远程维护网站请使用此 web 账号。
+   - 访问方式（FTP 协议，端口 21）：
+     - 内网/Tailscale：ftp://100.86.236.50:21   （需先连 VPN；Funnel 不转发 21，故不能公网直连）
+     - 局域网：ftp://10.0.0.1:21
+   - 权限：网站根目录读写（上传、替换网页/资源文件），上传即生效、无需重启
+   - 说明：此账号是 FTP 账号（非 HTTP）。公网维护网站请走 RDP / 改源站后 sync_site.py 同步 / Git（详见《dragonserver 完整使用指南》）。
 
 【外网用户访问步骤】
 1. 确保已安装Tailscale客户端，并登录账号：idea2realsoft@
