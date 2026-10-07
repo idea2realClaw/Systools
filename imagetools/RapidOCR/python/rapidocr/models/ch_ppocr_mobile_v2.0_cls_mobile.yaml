@@ -1,0 +1,4 @@
+input:
+- x
+output:
+- save_infer_model/scale_0.tmp_1

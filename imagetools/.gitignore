@@ -1,0 +1,25 @@
+# nested git metadata (RapidOCR fork was a standalone repo)
+**/.git/
+
+# python bytecode
+__pycache__/
+*.pyc
+
+# large model / runtime binaries (kept local only, NOT pushed to GitHub)
+*.onnx
+*.dlc
+*.bin
+*.npy
+*.dll
+*.so
+*.o
+*.a
+
+# QNN / NPU output dirs (HTP runtime + fp16 models)
+output/
+
+# package metadata
+*.egg-info/
+
+# runtime artifacts
+*.log
