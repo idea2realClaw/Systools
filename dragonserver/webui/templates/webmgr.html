@@ -283,14 +283,20 @@ document.getElementById("loginBtn").onclick = doLogin;
 document.getElementById("lu").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
 document.getElementById("lp").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
 document.getElementById("logout").onclick = () => {
-  localStorage.removeItem(TOKEN_KEY);
-  showLogin("");
+  fetch(PREFIX + "/logout", {method: "POST"}).finally(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    showLogin("");
+  });
 };
 
-// 启动：本地有有效 token 则直接进入，否则展示登录框
+// 启动：本地有有效 token 则直接进入；否则尝试用 HttpOnly Cookie 登录态（后端自动携带）
 const initToken = localStorage.getItem(TOKEN_KEY);
 if (initToken){ showApp(); load(); }
-else { showLogin(); }
+else {
+  api(PREFIX + "/list?path=")
+    .then(() => { showApp(); load(); })
+    .catch(() => {});  // api 内遇 401 已自动展示登录框
+}
 </script>
 </body>
 </html>

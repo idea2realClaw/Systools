@@ -33,7 +33,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 TMP_DIR = Path(os.environ.get("DRAGON_TMP") or r"D:\tmp")
 TMP_DIR.mkdir(parents=True, exist_ok=True)
 PID_FILE = TMP_DIR / "webui.pid"
-PORT = 8080
+# 端口可通过 WEBUI_PORT 环境变量覆盖（默认 8080），便于测试与多实例部署
+PORT = int(os.environ.get("WEBUI_PORT") or 8080)
 
 HUB_URL = "http://127.0.0.1:3001/"
 HUB_AUTH = ("longzhu", "pass456")
@@ -60,6 +61,66 @@ WEBUI_USER = os.environ.get("WEBUI_USER") or "admin"
 WEBUI_PASS = os.environ.get("WEBUI_PASS") or "admin"
 WEBUI_SECRET_FILE = TMP_DIR / "webui_secret.key"
 WEBUI_TOKEN_TTL = 12 * 3600  # 登录 token 有效期（秒），默认 12 小时
+
+# 整站登录页（内联，不依赖任何静态资源，未登录也可访问）
+LOGIN_PAGE_HTML = r'''<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>龙族服务 · 登录</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;
+       background:#0f1220;color:#e6e9f5;font-family:system-ui,'Microsoft YaHei',sans-serif}
+  .login-box{background:#1a1f35;border:1px solid #3a4a7a;border-radius:14px;
+             padding:30px 28px;width:330px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  .login-box h1{font-size:19px;margin:0 0 6px}
+  .login-box .sub{color:#8a91b4;font-size:13px;margin-bottom:20px}
+  .inp{width:100%;padding:10px 12px;margin-bottom:12px;border-radius:8px;
+       border:1px solid #3a4a7a;background:#0f1530;color:#e6e9f5;font-size:14px;outline:none}
+  .inp:focus{border-color:#6ea8fe}
+  .btn{width:100%;background:#6ea8fe;color:#0f1220;border:none;border-radius:8px;
+       padding:11px;cursor:pointer;font-size:14px;font-weight:600}
+  .btn:disabled{opacity:.6;cursor:default}
+  .err{color:#ff7b7b;font-size:13px;margin-top:10px;min-height:16px;text-align:center}
+</style>
+</head>
+<body>
+<div class="login-box">
+  <h1>龙族服务</h1>
+  <div class="sub">请输入账号密码以进入监控面板</div>
+  <input id="u" class="inp" placeholder="用户名" autocomplete="username"/>
+  <input id="p" class="inp" type="password" placeholder="密码" autocomplete="current-password"/>
+  <button class="btn" id="b">登录</button>
+  <div id="err" class="err"></div>
+</div>
+<script>
+const TOKEN_KEY = "webui_token";
+let next = new URLSearchParams(location.search).get("next") || "/";
+if (!next.startsWith("/")) next = "/";
+function login(){
+  const u = document.getElementById("u").value;
+  const p = document.getElementById("p").value;
+  document.getElementById("err").textContent = "";
+  const btn = document.getElementById("b"); btn.disabled = true;
+  fetch("/api/webmgr/login", {method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({username:u, password:p})})
+    .then(r => r.json().then(j => ({ok:r.ok, j})))
+    .then(({ok, j}) => {
+      if (ok && j.ok && j.token){ localStorage.setItem(TOKEN_KEY, j.token); location.href = next; }
+      else { document.getElementById("err").textContent = (j && j.error) || "登录失败"; }
+    })
+    .catch(e => { document.getElementById("err").textContent = "网络错误: " + e; })
+    .finally(() => { btn.disabled = false; });
+}
+document.getElementById("b").onclick = login;
+document.getElementById("p").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+document.getElementById("u").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+document.getElementById("u").focus();
+</script>
+</body>
+</html>'''
 
 
 def _load_webui_secret():
@@ -309,12 +370,15 @@ def probe_web():
 
 
 class Handler(BaseHTTPRequestHandler):
-    def _send_json(self, obj, code=200):
+    def _send_json(self, obj, code=200, extra_headers=None):
         data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Access-Control-Allow-Origin", "*")
+        if extra_headers:
+            for k, v in extra_headers.items():
+                self.send_header(k, v)
         self.end_headers()
         self.wfile.write(data)
 
@@ -330,18 +394,49 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             self.send_error(404)
 
-    def _require_webmgr_auth(self):
-        """校验 webmgr 接口 token。失败返回 None 并发送 401。"""
+    def _require_auth(self):
+        """整站统一登录校验。
+        页面（非 /api/）未登录 -> 302 跳 /login?next=当前路径；
+        API 未登录 -> 401 JSON。成功返回用户名，失败返回 None。"""
         user = verify_token(extract_token(self))
-        if not user:
+        if user:
+            return user
+        parsed = urlparse(self.path)
+        if parsed.path.startswith("/api/"):
             self._send_json({"error": "unauthorized", "login": True}, code=401)
-            return None
-        return user
+        else:
+            self.send_response(302)
+            self.send_header("Location", "/login?next=" + quote(parsed.path))
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        return None
+
+    def _require_webmgr_auth(self):
+        """兼容旧调用，统一走整站 _require_auth（API 场景返回 401）。"""
+        return self._require_auth()
+
+    def _send_login_page(self):
+        """发送内联登录页（不依赖任何静态资源，未登录也可访问）。"""
+        data = LOGIN_PAGE_HTML.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     def do_GET(self):
         parsed = urlparse(self.path)
         route = parsed.path
         qs = parse_qs(parsed.query)
+
+        # ---- 公开路由：登录页（无需鉴权，否则整站不可达）----
+        if route == "/login":
+            self._send_login_page()
+            return
+
+        # ---- 整站统一登录校验：之后所有页面与接口均需合法 token ----
+        if not self._require_auth():
+            return
 
         if route == "/api/status":
             self._send_json(get_status())
@@ -455,14 +550,16 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if u == WEBUI_USER and hmac.compare_digest(p, WEBUI_PASS):
                 token = make_token(WEBUI_USER)
-                self._send_json({"ok": True, "token": token})
+                cookie = "webui_token=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=Lax" % (token, WEBUI_TOKEN_TTL)
+                self._send_json({"ok": True, "token": token}, extra_headers={"Set-Cookie": cookie})
             else:
                 self._send_json({"ok": False, "error": "用户名或密码错误"}, code=401)
             return
 
         if route == "/api/webmgr/logout":
-            # token 无状态，前端删除本地 token 即可；此处仅作告知。
-            self._send_json({"ok": True})
+            # token 无状态，前端删除本地 token 即可；此处同时清除 HttpOnly Cookie。
+            cookie = "webui_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax"
+            self._send_json({"ok": True}, extra_headers={"Set-Cookie": cookie})
             return
 
         if route == "/api/webmgr/upload":
@@ -538,10 +635,9 @@ def main():
     write_pid()
     srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     print("=" * 50)
-    print("🐉 龙族服务监控面板已启动")
-    print(f"🌐 访问地址: http://localhost:{PORT}")
-    if WEBUI_USER == "admin" and WEBUI_PASS == "admin":
-        print("⚠️  维护界面使用默认账号 admin/admin，请通过环境变量 WEBUI_USER / WEBUI_PASS 修改！")
+    print("🐉 龙族服务监控面板已启动（整站需登录）")
+    print(f"🌐 访问地址: http://localhost:{PORT}  （需用户名密码）")
+    print(f"🔑 账号: {WEBUI_USER} / {WEBUI_PASS}")
     print("=" * 50)
     srv.serve_forever()
 

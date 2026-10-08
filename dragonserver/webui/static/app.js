@@ -1,5 +1,24 @@
 // 龙族服务监控面板 - 前端逻辑
 const REFRESH_MS = 15000;
+const TOKEN_KEY = "webui_token";
+
+// 带登录态的 fetch：自动附加 Bearer token，401 跳登录页
+function authHeaders(h) {
+  h = h || {};
+  const t = localStorage.getItem(TOKEN_KEY);
+  if (t) h["Authorization"] = "Bearer " + t;
+  return h;
+}
+async function apiFetch(url, opts) {
+  opts = opts || {};
+  opts.headers = authHeaders(opts.headers);
+  const r = await fetch(url, opts);
+  if (r.status === 401) {
+    location.href = "/login?next=" + encodeURIComponent(location.pathname);
+    throw new Error("unauthorized");
+  }
+  return r;
+}
 
 function fmtSize(n) {
   if (!n && n !== 0) return "-";
@@ -124,7 +143,7 @@ function updateOverall(status) {
 
 async function load() {
   try {
-    const res = await fetch("/api/status");
+    const res = await apiFetch("/api/status");
     const data = await res.json();
     renderHub(data.hub);
     renderFtp(data.ftp);
@@ -139,7 +158,7 @@ async function load() {
 
 document.getElementById("refreshBtn").addEventListener("click", load);
 document.querySelector('[data-act="hub-root"]').addEventListener("click", async () => {
-  const res = await fetch("/api/hub/list?path=/");
+  const res = await apiFetch("/api/hub/list?path=/");
   renderHub(await res.json());
 });
 
