@@ -97,14 +97,15 @@ LOGIN_PAGE_HTML = r'''<!DOCTYPE html>
 </div>
 <script>
 const TOKEN_KEY = "webui_token";
-let next = new URLSearchParams(location.search).get("next") || "/";
+const PREFIX = location.pathname.replace(/\/login(\/.*)?$/, "");  // Funnel /webui/ 前缀自动探测
+let next = new URLSearchParams(location.search).get("next") || (PREFIX || "/");
 if (!next.startsWith("/")) next = "/";
 function login(){
   const u = document.getElementById("u").value;
   const p = document.getElementById("p").value;
   document.getElementById("err").textContent = "";
   const btn = document.getElementById("b"); btn.disabled = true;
-  fetch("/api/webmgr/login", {method:"POST", headers:{"Content-Type":"application/json"},
+  fetch(PREFIX + "/api/webmgr/login", {method:"POST", headers:{"Content-Type":"application/json"},
         body:JSON.stringify({username:u, password:p})})
     .then(r => r.json().then(j => ({ok:r.ok, j})))
     .then(({ok, j}) => {
@@ -402,11 +403,13 @@ class Handler(BaseHTTPRequestHandler):
         if user:
             return user
         parsed = urlparse(self.path)
-        if parsed.path.startswith("/api/"):
+        # 支持 Funnel /webui/ 前缀：API 与登录跳转都带上此前缀
+        prefix = "/webui" if parsed.path.startswith("/webui") else ""
+        if parsed.path.startswith(prefix + "/api/"):
             self._send_json({"error": "unauthorized", "login": True}, code=401)
         else:
             self.send_response(302)
-            self.send_header("Location", "/login?next=" + quote(parsed.path))
+            self.send_header("Location", prefix + "/login?next=" + quote(parsed.path))
             self.send_header("Content-Length", "0")
             self.end_headers()
         return None
@@ -427,6 +430,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         route = parsed.path
+        # 支持 Tailscale Funnel 路径分流：外网 /webui/xxx 原样转发到本机 8080，
+        # 这里剥除 /webui 前缀后再路由（内网直连 http://localhost:8080/ 不含此前缀，不受影响）。
+        if route.startswith("/webui"):
+            route = route[len("/webui"):] or "/"
         qs = parse_qs(parsed.query)
 
         # ---- 公开路由：登录页（无需鉴权，否则整站不可达）----
@@ -537,6 +544,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
         route = parsed.path
+        # 与 do_GET 一致：剥除 Funnel 路径分流前缀 /webui，再路由
+        if route.startswith("/webui"):
+            route = route[len("/webui"):] or "/"
         qs = parse_qs(parsed.query)
 
         if route == "/api/webmgr/login":
@@ -636,8 +646,9 @@ def main():
     srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     print("=" * 50)
     print("🐉 龙族服务监控面板已启动（整站需登录）")
-    print(f"🌐 访问地址: http://localhost:{PORT}  （需用户名密码）")
-    print(f"🔑 账号: {WEBUI_USER} / {WEBUI_PASS}")
+    print(f"🌐 内网访问: http://localhost:{PORT}/  （需用户名密码: {WEBUI_USER}/{WEBUI_PASS}）")
+    print(f"🌐 公网访问(Funnel /webui/): https://weworkwos.tailf2b74d.ts.net/webui/")
+    print("   （公网需 start_all.bat 执行 tailscale funnel --set-path=/webui/ ...）")
     print("=" * 50)
     srv.serve_forever()
 

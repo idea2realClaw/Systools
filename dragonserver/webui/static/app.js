@@ -14,7 +14,8 @@ async function apiFetch(url, opts) {
   opts.headers = authHeaders(opts.headers);
   const r = await fetch(url, opts);
   if (r.status === 401) {
-    location.href = "/login?next=" + encodeURIComponent(location.pathname);
+    const pfx = location.pathname.startsWith("/webui") ? "/webui" : "";
+    location.href = pfx + "/login?next=" + encodeURIComponent(location.pathname);
     throw new Error("unauthorized");
   }
   return r;
@@ -143,7 +144,7 @@ function updateOverall(status) {
 
 async function load() {
   try {
-    const res = await apiFetch("/api/status");
+    const res = await apiFetch("api/status");
     const data = await res.json();
     renderHub(data.hub);
     renderFtp(data.ftp);
@@ -158,7 +159,7 @@ async function load() {
 
 document.getElementById("refreshBtn").addEventListener("click", load);
 document.querySelector('[data-act="hub-root"]').addEventListener("click", async () => {
-  const res = await apiFetch("/api/hub/list?path=/");
+  const res = await apiFetch("api/hub/list?path=/");
   renderHub(await res.json());
 });
 

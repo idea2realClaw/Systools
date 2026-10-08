@@ -87,7 +87,8 @@
   </div>
 
 <script>
-const PREFIX = "/api/webmgr";   // 同源挂载在 8080 下
+// 自动探测当前访问前缀：内网直连为 /api/webmgr，经 Funnel /webui/ 则为 /webui/api/webmgr
+const PREFIX = location.pathname.replace(/\/webmgr(\/.*)?$/, "") + "/api/webmgr";
 const TOKEN_KEY = "webui_token";
 const state = { path: "" };
 
@@ -278,7 +279,7 @@ document.getElementById("up").onclick = () => {
   const p = state.path.split("/").filter(Boolean); p.pop();
   state.path = p.join("/"); load();
 };
-document.getElementById("back").onclick = () => { location.href = "/"; };
+document.getElementById("back").onclick = () => { location.href = location.pathname.replace(/\/webmgr(\/.*)?$/, "") + "/"; };
 document.getElementById("loginBtn").onclick = doLogin;
 document.getElementById("lu").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
 document.getElementById("lp").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
