@@ -6,6 +6,10 @@ set PY_HUB=C:\Users\zhuxi\.workbuddy\binaries\python\versions\3.13.12\python.exe
 set PY_FTP=C:\Users\zhuxi\AppData\Local\Programs\Python\Python312\python.exe
 set PY_UI=C:\Users\zhuxi\.workbuddy\binaries\python\versions\3.13.12\python.exe
 
+REM webui 维护界面登录账号（对应 server.py 的 WEBUI_USER/WEBUI_PASS）
+set WEBUI_USER=admin
+set WEBUI_PASS=dragon
+
 REM Disable WorkBuddy safe-delete shim for all services.
 REM It routes os.remove to the Recycle Bin; on failure it raises OSError,
 REM which breaks FTP DELE and Hub DELETE. Keep this OFF for the servers.
