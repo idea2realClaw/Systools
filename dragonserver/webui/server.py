@@ -17,6 +17,9 @@ import base64
 import threading
 import shutil
 import datetime
+import hmac
+import hashlib
+import secrets
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import urlopen, Request
@@ -50,6 +53,71 @@ WEB_PORT_FILE = TMP_DIR / "web.port"
 
 # 广播网站维护工具 (webmgr) 操作的网站根目录，与 FTP `web` 账号家目录一致
 WWW_ROOT = os.environ.get("DRAGON_WWW") or r"D:\DragonServer\www"
+
+# ============ WebUI 登录认证（保护广播网站维护界面） ============
+# 账号可通过环境变量 WEBUI_USER / WEBUI_PASS 覆盖；默认 admin/admin，请尽快修改。
+WEBUI_USER = os.environ.get("WEBUI_USER") or "admin"
+WEBUI_PASS = os.environ.get("WEBUI_PASS") or "admin"
+WEBUI_SECRET_FILE = TMP_DIR / "webui_secret.key"
+WEBUI_TOKEN_TTL = 12 * 3600  # 登录 token 有效期（秒），默认 12 小时
+
+
+def _load_webui_secret():
+    """加载或生成 HMAC 签名密钥（持久化到 D:\tmp，重启不失效）。"""
+    try:
+        if WEBUI_SECRET_FILE.exists():
+            s = WEBUI_SECRET_FILE.read_text().strip()
+            if s:
+                return s
+    except Exception:
+        pass
+    s = secrets.token_hex(32)
+    try:
+        WEBUI_SECRET_FILE.write_text(s)
+    except Exception:
+        pass
+    return s
+
+
+WEBUI_SECRET = _load_webui_secret()
+
+
+def make_token(user):
+    """生成带过期时间与 HMAC 签名的登录 token（无状态，无需服务端存储会话）。"""
+    exp = int(time.time()) + WEBUI_TOKEN_TTL
+    raw = f"{user}.{exp}"
+    sig = hmac.new(WEBUI_SECRET.encode(), raw.encode(), hashlib.sha256).hexdigest()
+    return f"{raw}.{sig}"
+
+
+def verify_token(token):
+    """校验 token：签名有效、未过期、且用户名匹配。失败返回 None。"""
+    if not token:
+        return None
+    try:
+        user, exp, sig = token.split(".")
+        if int(exp) < time.time():
+            return None
+        raw = f"{user}.{exp}"
+        expected = hmac.new(WEBUI_SECRET.encode(), raw.encode(), hashlib.sha256).hexdigest()
+        if hmac.compare_digest(expected, sig) and user == WEBUI_USER:
+            return user
+    except Exception:
+        return None
+    return None
+
+
+def extract_token(handler):
+    """从 Authorization: Bearer <token> 或 Cookie 中提取 token。"""
+    auth = handler.headers.get("Authorization", "")
+    if auth.startswith("Bearer "):
+        return auth[len("Bearer "):].strip()
+    cookie = handler.headers.get("Cookie", "")
+    for part in cookie.split(";"):
+        part = part.strip()
+        if part.startswith("webui_token="):
+            return part[len("webui_token="):]
+    return None
 
 
 def safe_path(root, rel):
@@ -262,6 +330,14 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             self.send_error(404)
 
+    def _require_webmgr_auth(self):
+        """校验 webmgr 接口 token。失败返回 None 并发送 401。"""
+        user = verify_token(extract_token(self))
+        if not user:
+            self._send_json({"error": "unauthorized", "login": True}, code=401)
+            return None
+        return user
+
     def do_GET(self):
         parsed = urlparse(self.path)
         route = parsed.path
@@ -292,6 +368,8 @@ class Handler(BaseHTTPRequestHandler):
             )
             return
         if route == "/api/webmgr/list":
+            if not self._require_webmgr_auth():
+                return
             rel = qs.get("path", [""])[0]
             base = safe_path(WWW_ROOT, rel)
             if not base or not os.path.isdir(base):
@@ -318,6 +396,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_json({"error": str(e)}, code=500)
             return
         if route == "/api/webmgr/download":
+            if not self._require_webmgr_auth():
+                return
             rel = qs.get("path", [""])[0]
             fp = safe_path(WWW_ROOT, rel)
             if not fp or not os.path.isfile(fp):
@@ -364,7 +444,31 @@ class Handler(BaseHTTPRequestHandler):
         route = parsed.path
         qs = parse_qs(parsed.query)
 
+        if route == "/api/webmgr/login":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                obj = json.loads(self.rfile.read(length).decode("utf-8"))
+                u = (obj.get("username") or "").strip()
+                p = obj.get("password") or ""
+            except Exception:
+                self._send_json({"ok": False, "error": "bad request"}, code=400)
+                return
+            if u == WEBUI_USER and hmac.compare_digest(p, WEBUI_PASS):
+                token = make_token(WEBUI_USER)
+                self._send_json({"ok": True, "token": token})
+            else:
+                self._send_json({"ok": False, "error": "用户名或密码错误"}, code=401)
+            return
+
+        if route == "/api/webmgr/logout":
+            # token 无状态，前端删除本地 token 即可；此处仅作告知。
+            self._send_json({"ok": True})
+            return
+
         if route == "/api/webmgr/upload":
+            if not self._require_webmgr_auth():
+                return
+            rel = qs.get("path", [""])[0]
             rel = qs.get("path", [""])[0]
             base = safe_path(WWW_ROOT, rel)
             if not base:
@@ -401,6 +505,8 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if route == "/api/webmgr/delete":
+            if not self._require_webmgr_auth():
+                return
             try:
                 length = int(self.headers.get("Content-Length", 0))
                 obj = json.loads(self.rfile.read(length).decode("utf-8"))
@@ -434,6 +540,8 @@ def main():
     print("=" * 50)
     print("🐉 龙族服务监控面板已启动")
     print(f"🌐 访问地址: http://localhost:{PORT}")
+    if WEBUI_USER == "admin" and WEBUI_PASS == "admin":
+        print("⚠️  维护界面使用默认账号 admin/admin，请通过环境变量 WEBUI_USER / WEBUI_PASS 修改！")
     print("=" * 50)
     srv.serve_forever()
 

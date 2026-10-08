@@ -34,39 +34,123 @@
   .row .acts{display:flex;gap:8px;flex-shrink:0}
   #status{font-size:13px;color:var(--muted);min-height:18px;margin-top:8px}
   .empty{color:var(--muted);text-align:center;padding:20px}
+
+  /* ===== 登录遮罩 ===== */
+  .login-mask{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+              background:rgba(8,10,20,.94);z-index:99}
+  .login-box{background:var(--card);border:1px solid var(--border);border-radius:14px;
+             padding:28px 26px;width:320px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  .login-box h1{font-size:18px;margin:0 0 6px}
+  .login-box .sub{color:var(--muted);font-size:13px;margin-bottom:18px}
+  .inp{width:100%;padding:10px 12px;margin-bottom:12px;border-radius:8px;
+       border:1px solid var(--border);background:#0f1530;color:var(--text);font-size:14px;
+       outline:none}
+  .inp:focus{border-color:var(--accent)}
+  .login-box .btn{width:100%;background:var(--accent);color:#0f1220;border:none;
+       border-radius:8px;padding:10px;cursor:pointer;font-size:14px;font-weight:600}
+  .login-box .btn:disabled{opacity:.6;cursor:default}
+  .login-err{color:var(--danger);font-size:13px;margin-top:10px;min-height:16px;text-align:center}
 </style>
 </head>
 <body>
-  <h1>🐉 广播网站维护</h1>
-  <div class="sub">拖拽文件到下方区域即可上传到网站根 <code id="root">…</code>。点击文件可下载，可删除。此工具与 FTP <code>web</code> 账号操作的是同一目录，改动经 Funnel 即时生效。</div>
-
-  <div class="bar">
-    <div class="crumbs" id="crumbs"></div>
-    <button class="btn ghost" id="up">上级目录</button>
-    <button class="btn ghost" id="refresh">刷新</button>
-    <button class="btn ghost" id="back">返回监控面板</button>
+  <!-- ===== 登录遮罩（未登录时显示） ===== -->
+  <div id="login" class="login-mask">
+    <div class="login-box">
+      <h1>🐉 龙族服务 · 维护后台</h1>
+      <div class="sub">请输入账号密码以进入广播网站维护界面</div>
+      <input id="lu" class="inp" placeholder="用户名" autocomplete="username" />
+      <input id="lp" class="inp" type="password" placeholder="密码" autocomplete="current-password" />
+      <button class="btn" id="loginBtn">登录</button>
+      <div id="loginErr" class="login-err"></div>
+    </div>
   </div>
 
-  <div class="drop" id="drop">
-    <div class="hint">📥 把文件拖到这里上传（可多选）</div>
-  </div>
+  <!-- ===== 主界面（登录后显示） ===== -->
+  <div id="app" style="display:none">
+    <h1>🐉 广播网站维护</h1>
+    <div class="sub">拖拽文件到下方区域即可上传到网站根 <code id="root">…</code>。点击文件可下载，可删除。此工具与 FTP <code>web</code> 账号操作的是同一目录，改动经 Funnel 即时生效。</div>
 
-  <div id="list"></div>
-  <div id="status"></div>
+    <div class="bar">
+      <div class="crumbs" id="crumbs"></div>
+      <button class="btn ghost" id="up">上级目录</button>
+      <button class="btn ghost" id="refresh">刷新</button>
+      <button class="btn ghost" id="back">返回监控面板</button>
+      <button class="btn ghost" id="logout">退出登录</button>
+    </div>
+
+    <div class="drop" id="drop">
+      <div class="hint">📥 把文件拖到这里上传（可多选）</div>
+    </div>
+
+    <div id="list"></div>
+    <div id="status"></div>
+  </div>
 
 <script>
 const PREFIX = "/api/webmgr";   // 同源挂载在 8080 下
+const TOKEN_KEY = "webui_token";
 const state = { path: "" };
 
 function api(p, opts){
   opts = opts || {};
-  return fetch(p, opts).then(r => r.json());
+  opts.headers = opts.headers || {};
+  const t = localStorage.getItem(TOKEN_KEY);
+  if (t) opts.headers["Authorization"] = "Bearer " + t;
+  return fetch(p, opts).then(async r => {
+    if (r.status === 401){
+      const j = await r.json().catch(() => ({}));
+      showLogin(j.error === "用户名或密码错误" ? "" : "登录已失效，请重新登录");
+      throw new Error("unauthorized");
+    }
+    if (!r.ok) throw new Error("http " + r.status);
+    return r.json();
+  });
 }
 function setStatus(t){ document.getElementById("status").textContent = t; }
 function fmt(n){
   if (n < 1024) return n + " B";
   if (n < 1048576) return (n/1024).toFixed(1) + " KB";
   return (n/1048576).toFixed(1) + " MB";
+}
+
+function showLogin(msg){
+  document.getElementById("app").style.display = "none";
+  document.getElementById("login").style.display = "flex";
+  document.getElementById("loginErr").textContent = msg || "";
+  document.getElementById("lu").focus();
+}
+function showApp(){
+  document.getElementById("login").style.display = "none";
+  document.getElementById("app").style.display = "block";
+}
+function setLoginErr(t){ document.getElementById("loginErr").textContent = t || ""; }
+
+async function doLogin(){
+  const u = document.getElementById("lu").value;
+  const p = document.getElementById("lp").value;
+  setLoginErr("");
+  const btn = document.getElementById("loginBtn");
+  btn.disabled = true;
+  try {
+    const r = await fetch(PREFIX + "/login", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({username: u, password: p})
+    });
+    const j = await r.json();
+    if (j.ok && j.token){
+      localStorage.setItem(TOKEN_KEY, j.token);
+      document.getElementById("lp").value = "";
+      showApp();
+      load();
+    } else {
+      setLoginErr(j.error || "登录失败");
+    }
+  } catch(e){
+    setLoginErr("网络错误: " + e);
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 async function load(){
@@ -132,8 +216,23 @@ function renderCrumbs(path){
   });
 }
 
-function download(rel){
-  location.href = PREFIX + "/download?path=" + encodeURIComponent(rel);
+async function download(rel){
+  const t = localStorage.getItem(TOKEN_KEY);
+  const r = await fetch(PREFIX + "/download?path=" + encodeURIComponent(rel), {
+    headers: t ? {"Authorization": "Bearer " + t} : {}
+  });
+  if (r.status === 401){ showLogin("登录已失效，请重新登录"); return; }
+  if (!r.ok){ setStatus("下载失败: HTTP " + r.status); return; }
+  const blob = await r.blob();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  let name = rel.split("/").pop();
+  const cd = r.headers.get("Content-Disposition") || "";
+  const m = cd.match(/filename="?([^";]+)"?/);
+  if (m) name = m[1];
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(a.href);
 }
 async function delFile(rel){
   if (!confirm("确认删除 " + rel + " ?（删除不可恢复）")) return;
@@ -155,6 +254,7 @@ const drop = document.getElementById("drop");
 drop.addEventListener("drop", e => {
   const files = e.dataTransfer.files;
   if (!files.length) return;
+  const t = localStorage.getItem(TOKEN_KEY);
   let i = 0;
   const next = () => {
     if (i >= files.length){ setStatus("✅ 全部上传完成"); load(); return; }
@@ -162,7 +262,9 @@ drop.addEventListener("drop", e => {
     setStatus("上传 " + f.name + " (" + i + "/" + files.length + ") …");
     fetch(PREFIX + "/upload?path=" + encodeURIComponent(state.path) +
           "&name=" + encodeURIComponent(f.name), {
-      method: "POST", body: f
+      method: "POST",
+      headers: t ? {"Authorization": "Bearer " + t} : {},
+      body: f
     })
     .then(r => r.json())
     .then(j => { if (!j.ok) setStatus("失败: " + (j.error || "")); next(); })
@@ -177,7 +279,18 @@ document.getElementById("up").onclick = () => {
   state.path = p.join("/"); load();
 };
 document.getElementById("back").onclick = () => { location.href = "/"; };
-load();
+document.getElementById("loginBtn").onclick = doLogin;
+document.getElementById("lu").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+document.getElementById("lp").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+document.getElementById("logout").onclick = () => {
+  localStorage.removeItem(TOKEN_KEY);
+  showLogin("");
+};
+
+// 启动：本地有有效 token 则直接进入，否则展示登录框
+const initToken = localStorage.getItem(TOKEN_KEY);
+if (initToken){ showApp(); load(); }
+else { showLogin(); }
 </script>
 </body>
 </html>
