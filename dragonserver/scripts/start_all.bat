@@ -39,9 +39,10 @@ if not defined WEB_PORT set WEB_PORT=80
 start "" /B "%PY_UI%" "%ROOT%\broadcast\server.py"
 
 REM 将 8080 监控面板经 Tailscale Funnel 以路径分流方式暴露到公网 /webui/
-REM （与 hub/start_hub.bat 的 /hub/ 挂载方式一致；Funnel 不剥前缀，故 webui 已支持 /webui 前缀）
+REM 目标地址带 /webui 路径，使 Funnel 转发时保留 /webui 前缀；server.py 自行剥除该前缀再路由。
+REM （注意：Tailscale Funnel 的 --set-path=/webui/ 默认会剥除该前缀，故目标必须写成 .../webui 才能保留。）
 echo  [*] Exposing Monitor via Funnel /webui/ ...
-"%TS_PATH%" funnel --bg --set-path=/webui/ http://localhost:8080 --yes 2>nul
+"%TS_PATH%" funnel --bg --set-path=/webui/ http://localhost:8080/webui 2>nul
 if %ERRORLEVEL% equ 0 (echo OK: public at https://weworkwos.tailf2b74d.ts.net/webui/) else (echo WARN: Funnel mount failed, LAN only)
 
 echo.
