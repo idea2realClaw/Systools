@@ -45,6 +45,12 @@ echo  [*] Exposing Monitor via Funnel /webui/ ...
 "%TS_PATH%" funnel --bg --set-path=/webui/ http://localhost:8080/webui 2>nul
 if %ERRORLEVEL% equ 0 (echo OK: public at https://weworkwos.tailf2b74d.ts.net/webui/) else (echo WARN: Funnel mount failed, LAN only)
 
+REM 兼容旧书签/直链 /webmgr -> 后端 8080/webmgr（server.py 再 302 到 /webui/webmgr）。
+REM 目标带 /webmgr 路径，使 Funnel 转发时保留 /webmgr 前缀。
+echo  [*] Exposing legacy /webmgr -> /webui/webmgr via Funnel ...
+"%TS_PATH%" funnel --bg --set-path=/webmgr http://localhost:8080/webmgr 2>nul
+if %ERRORLEVEL% equ 0 (echo OK: legacy https://weworkwos.tailf2b74d.ts.net/webmgr redirects to /webui/webmgr) else (echo WARN: /webmgr Funnel mount failed)
+
 echo.
 echo  Started in background.
 echo  Monitor:      http://localhost:8080

@@ -430,6 +430,22 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         route = parsed.path
+        # 规范化：/webui 补尾斜杠，否则相对资源会解析到根域
+        # （Funnel 回退广播站 80 -> 404，导致静态资源缺失、界面格式错乱、无法自动刷新）。
+        if route == "/webui":
+            self.send_response(301)
+            self.send_header("Location", "/webui/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        # 兼容旧书签/直链 /webmgr -> /webui/webmgr
+        # （维护界面只有经 /webui/ 前缀转发时，其静态资源与 API 才能正确加载）。
+        if route == "/webmgr":
+            self.send_response(302)
+            self.send_header("Location", "/webui/webmgr")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         # 支持 Tailscale Funnel 路径分流：外网 /webui/xxx 原样转发到本机 8080，
         # 这里剥除 /webui 前缀后再路由（内网直连 http://localhost:8080/ 不含此前缀，不受影响）。
         if route.startswith("/webui"):

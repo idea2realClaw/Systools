@@ -3,6 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    // 自动适配 Funnel /webui/ 前缀：让静态资源与相对链接始终解析到正确前缀下，
+    // 避免无尾斜杠时相对路径落到根域（Funnel 回退广播站 -> 404，导致格式错乱/不刷新）。
+    var _wbPrefix = location.pathname.indexOf("/webui") === 0 ? "/webui" : "";
+    document.write('<base href="' + _wbPrefix + '/">');
+  </script>
   <title>🐉 龙族服务监控面板</title>
   <link rel="stylesheet" href="static/style.css" />
 </head>
