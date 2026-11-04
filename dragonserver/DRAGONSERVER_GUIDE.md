@@ -37,28 +37,63 @@
 
 ## 三、启动与停止
 
+**核心启动器：`scripts\boot_guard.py`**（2026-11-04 新增，取代原来不可靠的 `start /B` 拉起方式）
+
+```bat
+:: 一次性：拉起全部 4 个服务 + 逐个健康自检 + 失败重试，然后退出
+python scripts\boot_guard.py
+
+:: 常驻看门狗：另外每 15~20 秒巡检，服务挂了自动救回（开机自启用这个）
+pythonw scripts\boot_guard.py --watch
+
+:: 只看状态
+python scripts\boot_guard.py --status
+```
+
+`boot_guard.py` 已内置：
+- 关闭 WorkBuddy 安全删除 shim（`CODEBUDDY_SAFE_DELETE_ENABLED=0`，否则 FTP 删除 / Hub 删除会崩）
+- 统一临时目录 `DRAGON_TMP=D:\tmp`；`WEBUI_USER/PASS`、`WEB_PORT`、`HUB_BASE_PATH` 等环境变量
+- `DETACHED_PROCESS` 派生子进程，启动器退出后服务继续运行
+- 幂等：端口已健康则跳过，绝不重复启动；健康检查为 TCP + 绕代理的 HTTP 探测
+- 每个服务最多重试 3 次；日志 `D:\tmp\dragonserver_boot.log`，各服务 stdout 在 `D:\tmp\dragonserver_logs\<name>.log`
+- 写 `D:\tmp\*.pid`（供 `stop_all.bat` 使用）
+- 命名互斥体保证看门狗单实例（登录触发两次也安全）
+
 **一键全部启动（推荐）**：
 
 ```
 D:\Github\Systools\dragonserver\scripts\start_all.bat
 ```
 
-`start_all.bat` 已内置：
-- 关闭 WorkBuddy 安全删除 shim（`CODEBUDDY_SAFE_DELETE_ENABLED=0`，否则 FTP 删除 / Hub 删除会崩）
-- 统一临时目录 `DRAGON_TMP=D:\tmp`（PID 文件全部在此）
-- 依次后台拉起 Hub(3001) → FTP(21) → WebUI(8080) → 广播镜像(80)
-
+`start_all.bat` 调用 `boot_guard.py` 一次性模式，并额外挂载 Tailscale Funnel（`/webui/`、`/webmgr`）。
 启动后访问监控面板：**http://localhost:8080**
 
 **单独启动**：
 - Hub：`hub\start_hub.bat`
 - FTP：`ftp\start_ftp_server.bat`（依赖系统 Python 3.12 的 `pyftpdlib`）
-- 广播 Web：`broadcast\server.py`（默认 80，可用 `WEB_PORT` 覆盖；绑 80 需管理员权限）
+- 广播 Web：`broadcast\server.py`（默认 80，可用 `WEB_PORT` 覆盖）
 - WebUI：`webui\server.py`
 
-**停止**：`scripts\stop_all.bat`（读取 `D:\tmp\*.pid` 逐个 `taskkill`）
+> 2026-11-04 实测：普通用户即可绑定 21 / 80 / 3001 / 8080，不需要管理员权限。
 
-> ⚠️ 这些是后台进程，本机重启后需重新拉起。已配置登录自启（`Startup\start_dragonserver.bat`，用户登录即运行，适配 Tailscale 用户态需登录才连）。
+**停止**：`scripts\stop_all.bat`（读取 `D:\tmp\*.pid` 逐个 `taskkill`，并写 `D:\tmp\dragonserver.stop` 让看门狗暂歇）。
+下次执行 `start_all.bat` 或 `boot_guard.py`（一次性模式）会自动清除该标记。
+
+### 开机 / 重启自动启动（师父要求：重启后必须全部起来）
+
+登录自启项：`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\start_dragonserver.bat`
+→ 用 `pythonw.exe`（无窗口）拉起 `boot_guard.py --watch`，登录 Windows 时自动：
+1. 启动 Hub(3001) → FTP(21) → WebUI(8080) → 广播镜像(80)，逐个自检、失败重试；
+2. 之后常驻巡检，任一服务崩溃自动拉回；
+3. 即使上次是手动 `stop_all.bat` 停的，标记若早于本次开机时间会被判定过期并清除 —— **重启后一定重新拉起全部服务**。
+
+> ⚠️ **限制**：这是「登录级」自启，重启后需要登录一次 Windows 才会触发（Tailscale 用户态本身也需登录才连）。
+> 若要求「不登录、开机即启」，需管理员权限注册系统级计划任务（`ONSTART` + 最高权限）——
+> 当前 WorkBuddy 会话非管理员，且 `schtasks.exe` / `reg.exe` 被安全策略禁用，故未注册。
+> 这也符合既有设计：**登录即全部启动，无需任何手动操作**。
+
+**验证是否生效**：登录后执行 `python scripts\boot_guard.py --status`，四项应全为 `UP`；
+或看 `D:\tmp\dragonserver_boot.log` 里每次开机都会新增一段 `=== boot_guard start (mode=watch) ===`。
 
 ---
 

@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+DragonServer boot guard (Windows)
+
+Usage:
+    python boot_guard.py              One-shot: start every missing service, verify, exit
+    python boot_guard.py --watch      Watchdog: also keep watching & restart crashed services
+    python boot_guard.py --status     Print a status table and exit
+
+Design notes:
+  * No admin rights needed (verified: 21/80/3001/8080 are bindable by a normal user).
+  * Idempotent: a service already healthy on its port is never started twice.
+  * Children are spawned with DETACHED_PROCESS so they survive the launcher exiting.
+  * Health check is TCP + HTTP (proxy-free), not just "port listening".
+  * Every attempt is logged to D:\\tmp\\dragonserver_boot.log; per-service
+    stdout/stderr goes to D:\\tmp\\dragonserver_logs\\<name>.log.
+  * stop_all.bat writes D:\\tmp\\dragonserver.stop to suspend the watchdog.
+    A marker older than the current Windows boot is ignored, so a reboot ALWAYS
+    brings every service back up.
+  * A named mutex makes the watchdog single-instance (safe if logon triggers twice).
+"""
+from __future__ import annotations
+
+import argparse
+import ctypes
+import os
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TMP = Path(os.environ.get("DRAGON_TMP") or r"D:\tmp")
+LOG_DIR = TMP / "dragonserver_logs"
+BOOT_LOG = TMP / "dragonserver_boot.log"
+STOP_MARKER = TMP / "dragonserver.stop"
+
+PY_MAIN = Path(r"C:\Users\zhuxi\.workbuddy\binaries\python\versions\3.13.12\python.exe")
+PY_FTP = Path(r"C:\Users\zhuxi\AppData\Local\Programs\Python\Python312\python.exe")
+
+WEB_PORT = int(os.environ.get("WEB_PORT") or 80)
+
+SERVICES = [
+    {"key": "hub",   "name": "Hub (share)",   "py": PY_MAIN, "script": ROOT / "hub" / "sharing_server.py",       "port": 3001,  "http": "/",   "pid": "hub.pid"},
+    {"key": "ftp",   "name": "FTP",           "py": PY_FTP,  "script": ROOT / "ftp" / "ftp_server.py",            "port": 21,    "http": None,  "pid": "ftp.pid"},
+    {"key": "webui", "name": "WebUI monitor", "py": PY_MAIN, "script": ROOT / "webui" / "server.py",              "port": 8080,  "http": "/",   "pid": "webui.pid"},
+    {"key": "web",   "name": "Broadcast web", "py": PY_MAIN, "script": ROOT / "broadcast" / "server.py",          "port": WEB_PORT, "http": "/", "pid": "web.pid"},
+]
+
+# DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP: child keeps running after launcher exits,
+# with no console window of its own.
+DETACHED = 0x00000008 | 0x00000200
+_MUTEX_HANDLE = None
+
+try:
+    if sys.stdout is not None:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
+
+
+def log(msg: str) -> None:
+    line = f"[{datetime.now():%Y-%m-%d %H:%M:%S}] {msg}"
+    try:
+        if sys.stdout is not None:
+            print(line, flush=True)
+    except Exception:
+        pass
+    try:
+        with BOOT_LOG.open("a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except Exception:
+        pass
+
+
+def prepare_dirs() -> None:
+    TMP.mkdir(parents=True, exist_ok=True)
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def port_open(port: int, timeout: float = 0.7) -> bool:
+    try:
+        with socket.socket() as s:
+            s.settimeout(timeout)
+            return s.connect_ex(("127.0.0.1", port)) == 0
+    except Exception:
+        return False
+
+
+def http_alive(port: int, path: str = "/") -> bool:
+    """Any HTTP response (even 401/404) means the service is alive. Bypass system proxy."""
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(f"http://127.0.0.1:{port}{path}", timeout=2.5) as r:
+            return True
+    except urllib.error.HTTPError:
+        return True
+    except Exception:
+        return False
+
+
+def healthy(svc: dict) -> bool:
+    if not port_open(svc["port"]):
+        return False
+    if svc["http"]:
+        return http_alive(svc["port"], svc["http"])
+    return True
+
+
+def service_env() -> dict:
+    env = os.environ.copy()
+    env.update({
+        # WorkBuddy safe-delete shim breaks FTP DELE / Hub DELETE: must be off.
+        "CODEBUDDY_SAFE_DELETE_ENABLED": "0",
+        "DRAGON_TMP": str(TMP),
+        "DRAGON_ROOT": r"D:\DragonServer",
+        "WEBUI_USER": os.environ.get("WEBUI_USER") or "admin",
+        "WEBUI_PASS": os.environ.get("WEBUI_PASS") or "dragon",
+        "WEB_PORT": str(WEB_PORT),
+        "WEBUI_PORT": "8080",
+        "HUB_BASE_PATH": "/hub",
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONUNBUFFERED": "1",
+    })
+    return env
+
+
+def spawn(svc: dict):
+    if not svc["py"].is_file():
+        log(f"[ERROR] {svc['key']}: interpreter missing -> {svc['py']}")
+        return None
+    if not svc["script"].is_file():
+        log(f"[ERROR] {svc['key']}: script missing -> {svc['script']}")
+        return None
+    try:
+        logf = (LOG_DIR / f"{svc['key']}.log").open("a", encoding="utf-8")
+        logf.write(f"\n===== spawn {datetime.now():%Y-%m-%d %H:%M:%S} =====\n")
+        logf.flush()
+        proc = subprocess.Popen(
+            [str(svc["py"]), str(svc["script"])],
+            cwd=str(svc["script"].parent),
+            env=service_env(),
+            stdin=subprocess.DEVNULL,
+            stdout=logf,
+            stderr=subprocess.STDOUT,
+            creationflags=DETACHED,
+            close_fds=True,
+        )
+        logf.close()
+        (TMP / svc["pid"]).write_text(str(proc.pid), encoding="ascii")
+        return proc
+    except Exception as e:
+        log(f"[ERROR] {svc['key']}: spawn failed -> {e}")
+        return None
+
+
+def start_service(svc: dict, attempts: int = 3) -> bool:
+    key, port = svc["key"], svc["port"]
+    if healthy(svc):
+        log(f"[SKIP]  {key:<6} already healthy on {port}")
+        return True
+    for i in range(1, attempts + 1):
+        log(f"[START] {key:<6} attempt {i}/{attempts} (port {port})")
+        proc = spawn(svc)
+        if proc is None:
+            time.sleep(1)
+            continue
+        for _ in range(20):  # wait up to ~10s for the port to come up
+            time.sleep(0.5)
+            if healthy(svc):
+                log(f"[OK]    {key:<6} listening on {port} (pid {proc.pid})")
+                return True
+            if proc.poll() is not None:
+                break
+        log(f"[FAIL]  {key:<6} attempt {i} did not come up (exit={proc.poll()})")
+        time.sleep(1)
+    log(f"[ERROR] {key:<6} FAILED after {attempts} attempts - see {LOG_DIR / (key + '.log')}")
+    return False
+
+
+def show_status() -> bool:
+    all_ok = True
+    log("--- status ---")
+    for svc in SERVICES:
+        ok = healthy(svc)
+        all_ok = all_ok and ok
+        log(f"  {'UP  ' if ok else 'DOWN'}  {svc['key']:<6} {svc['name']:<18} port {svc['port']}")
+    log("--- end ---")
+    return all_ok
+
+
+def system_boot_time() -> float:
+    """Unix timestamp of last Windows boot, via GetTickCount64."""
+    try:
+        k = ctypes.windll.kernel32
+        k.GetTickCount64.restype = ctypes.c_ulonglong
+        return time.time() - (k.GetTickCount64() / 1000.0)
+    except Exception:
+        return 0.0
+
+
+def stop_marker_active() -> bool:
+    """A manual stop suspends the watchdog, but never survives a reboot."""
+    if not STOP_MARKER.exists():
+        return False
+    try:
+        if STOP_MARKER.stat().st_mtime < system_boot_time():
+            STOP_MARKER.unlink(missing_ok=True)
+            log("[WATCH] stale stop marker from before reboot cleared -> starting services")
+            return False
+    except Exception:
+        pass
+    return True
+
+
+def acquire_mutex() -> bool:
+    """Single-instance guard for --watch (safe if logon triggers the launcher twice)."""
+    global _MUTEX_HANDLE
+    try:
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
+        k.CreateMutexW.restype = ctypes.c_void_p
+        h = k.CreateMutexW(None, False, "Local\\DragonServerBootGuard")
+        if not h:
+            return True
+        if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
+            return False
+        _MUTEX_HANDLE = h
+        return True
+    except Exception:
+        return True
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="DragonServer boot guard")
+    ap.add_argument("--watch", action="store_true", help="keep watching and restart crashed services")
+    ap.add_argument("--status", action="store_true", help="print status and exit")
+    ap.add_argument("--interval", type=int, default=20, help="watchdog check interval in seconds")
+    args = ap.parse_args()
+
+    prepare_dirs()
+    log(f"=== boot_guard start (mode={'watch' if args.watch else 'status' if args.status else 'once'}, pid={os.getpid()}) ===")
+
+    if args.status:
+        return 0 if show_status() else 1
+
+    if args.watch and not acquire_mutex():
+        log("[WATCH] another watchdog instance is already running - exit")
+        return 0
+
+    if not args.watch:
+        STOP_MARKER.unlink(missing_ok=True)  # explicit start always overrides a manual stop
+
+    results = [(svc["key"], start_service(svc, attempts=3)) for svc in SERVICES]
+    ok = show_status()
+    for key, r in results:
+        if not r:
+            log(f"[SUMMARY] {key} could not be started")
+
+    if not args.watch:
+        log(f"=== boot_guard done (all_ok={ok}) ===")
+        return 0 if ok else 1
+
+    log(f"[WATCH] watchdog active, checking every {args.interval}s (stop marker: {STOP_MARKER})")
+    while True:
+        time.sleep(args.interval)
+        if stop_marker_active():
+            continue
+        for svc in SERVICES:
+            if not healthy(svc):
+                log(f"[WATCH] {svc['key']} is down -> auto restart")
+                start_service(svc, attempts=2)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
