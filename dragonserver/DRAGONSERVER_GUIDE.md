@@ -95,6 +95,30 @@ D:\Github\Systools\dragonserver\scripts\start_all.bat
 **验证是否生效**：登录后执行 `python scripts\boot_guard.py --status`，四项应全为 `UP`；
 或看 `D:\tmp\dragonserver_boot.log` 里每次开机都会新增一段 `=== boot_guard start (mode=watch) ===`。
 
+### 进阶：开机即启（不登录，需要管理员）
+
+`scripts\register_autostart.ps1` 通过任务计划程序注册 `DragonServerBootGuard`：
+`AtStartup` 触发、以 `SYSTEM` 最高权限运行 `boot_guard.py --watch`、**无执行时限**（否则常驻看门狗会被超时杀掉）、失败自动重启 3 次。
+开机后无需登录即可拉起全部服务；登录自启仍保留为兜底，两者靠 `Global\` 命名互斥体保证同一时刻只有一个看门狗在跑。
+
+**必须由师父在「以管理员身份运行」的 PowerShell 里手动执行一次**（WorkBuddy 会话非管理员，
+且 `schtasks.exe` / `reg.exe` 被安全策略禁用，无法代注册）：
+
+```powershell
+cd D:\Github\Systools\dragonserver\scripts
+Set-ExecutionPolicy -Scope Process Bypass
+.\register_autostart.ps1
+.\register_autostart.ps1 -Status
+```
+
+生命周期管理（同样需管理员）：`-Start` 启用并立即运行、`-Stop` 禁用任务并停止 4 个服务、
+`-Status` 查看状态、`-Unregister` 卸载任务。
+
+> ⚠️ 任务以 SYSTEM 运行后，服务进程属于 SYSTEM，普通权限的 `stop_all.bat` 杀不掉，
+> 且看门狗会自动拉回。需要停服务时请用 `.\register_autostart.ps1 -Stop`，不要用 `stop_all.bat`。
+> `-Stop` 会写停止标记，让登录会话里的兜底看门狗也暂停；该标记在下次开机后自动失效。
+> Tailscale Funnel 由 tailscaled 系统服务承载，不依赖用户登录。
+
 ---
 
 ## 四、网络访问地址

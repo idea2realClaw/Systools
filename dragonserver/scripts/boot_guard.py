@@ -225,7 +225,10 @@ def acquire_mutex() -> bool:
         k = ctypes.WinDLL("kernel32", use_last_error=True)
         k.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
         k.CreateMutexW.restype = ctypes.c_void_p
-        h = k.CreateMutexW(None, False, "Local\\DragonServerBootGuard")
+        # Global\ namespace: a SYSTEM-session watchdog (scheduled task, session 0)
+        # and a logon-session watchdog (Startup folder) must exclude each other.
+        # Local\ is per-session, so it would let two watchdogs run at once.
+        h = k.CreateMutexW(None, False, "Global\\DragonServerBootGuard")
         if not h:
             return True
         if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
