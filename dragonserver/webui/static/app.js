@@ -74,6 +74,23 @@ function renderHub(data) {
   }
 }
 
+function renderBbs(data) {
+  const card = document.getElementById("card-bbs");
+  if (!card) return;
+  setStatusDot(card, data.status);
+  setElapsed(card, data.elapsed_ms);
+  const addr = card.querySelector(".addr");
+  const link = document.getElementById("bbs-link");
+  const url = data.url || "https://weworkwos.tailf2b74d.ts.net/bbs/";
+  if (addr) addr.textContent = url;
+  if (link) link.href = url;
+  if (data.status === "up") {
+    setSummary(card, `共 ${data.count} 帖 · 与 Hub 相同账号登录发帖`);
+  } else {
+    setSummary(card, "BBS 未运行：" + esc(data.error || ""));
+  }
+}
+
 function renderFtp(data) {
   const card = document.getElementById("card-ftp");
   setStatusDot(card, data.status);
@@ -129,7 +146,7 @@ function renderWeb(data) {
 
 function updateOverall(status) {
   const badge = document.getElementById("overall");
-  const states = [status.hub.status, status.ftp.status, status.broadcast.status, status.web.status];
+  const states = [status.hub.status, status.bbs?.status, status.ftp.status, status.broadcast.status, status.web.status];
   if (states.every(s => s === "up")) {
     badge.textContent = "全部在线";
     badge.className = "badge badge-up";
@@ -147,6 +164,7 @@ async function load() {
     const res = await apiFetch("api/status");
     const data = await res.json();
     renderHub(data.hub);
+    renderBbs(data.bbs || {status: "unknown"});
     renderFtp(data.ftp);
     renderBroadcast(data.broadcast);
     renderWeb(data.web);

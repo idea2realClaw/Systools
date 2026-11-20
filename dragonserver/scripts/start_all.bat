@@ -45,9 +45,17 @@ echo  [*] Exposing legacy /webmgr ...
 if %ERRORLEVEL% equ 0 (echo OK: legacy mount ready) else (echo WARN: /webmgr Funnel mount failed)
 
 echo.
+REM Expose BBS via Funnel /bbs/ -- target keeps the /bbs prefix.
+echo  [*] Exposing BBS via Funnel /bbs/ ...
+"%TS_PATH%" funnel --bg --set-path=/bbs/ http://localhost:3002/bbs 2>nul
+if %ERRORLEVEL% equ 0 (echo OK: public at https://weworkwos.tailf2b74d.ts.net/bbs/) else (echo WARN: BBS Funnel mount failed, LAN only)
+
+echo.
 echo  Monitor:      http://localhost:8080
 echo  Monitor(Pub): https://weworkwos.tailf2b74d.ts.net/webui/
 echo  Hub:          http://localhost:3001
+echo  BBS:          http://localhost:3002/bbs/
+echo  BBS(Pub):     https://weworkwos.tailf2b74d.ts.net/bbs/
 echo  FTP:          ftp://localhost:21
 echo  Broadcast:    http://localhost:%WEB_PORT%/
 echo  Boot log:     %DRAGON_TMP%\dragonserver_boot.log

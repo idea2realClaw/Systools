@@ -38,6 +38,8 @@ PORT = int(os.environ.get("WEBUI_PORT") or 8080)
 
 HUB_URL = "http://127.0.0.1:3001/"
 HUB_AUTH = ("longzhu", "pass456")
+BBS_URL = "http://127.0.0.1:3002/bbs/"
+BBS_AUTH = HUB_AUTH  # BBS 复用 Hub 的同一套账号
 FTP_HOST = "127.0.0.1"
 FTP_PORT = 21
 BROADCAST_URL = "https://www.idea2real.cn"
@@ -46,6 +48,7 @@ BROADCAST_AUTH = ("zxd", "123456")
 # ============ 对外展示地址（区别于上面内网探测地址） ============
 # Hub 经 Tailscale Funnel 暴露：--set-path /hub/ -> localhost:3001
 HUB_PUBLIC_URL = "https://weworkwos.tailf2b74d.ts.net/hub/"
+BBS_PUBLIC_URL = "https://weworkwos.tailf2b74d.ts.net/bbs/"
 # FTP 端口 21 不被 Funnel 转发，仅能经 Tailscale 内网域名访问（师兄弟均在 Tailscale 内网）
 FTP_PUBLIC_URL = "ftp://weworkwos.tailf2b74d.ts.net:21"
 
@@ -247,6 +250,40 @@ def probe_hub(path="/"):
         }
 
 
+def probe_bbs():
+    """探测龙族 BBS 论坛（复用 Hub 账号登录，检查帖子列表 API）。"""
+    t0 = time.time()
+    try:
+        req = Request(BBS_URL.rstrip("/") + "/api/posts", headers=basic_auth_header(*BBS_AUTH))
+        with urlopen(req, timeout=5) as resp:
+            body = resp.read().decode(errors="ignore")
+            elapsed = round((time.time() - t0) * 1000)
+            try:
+                count = len(json.loads(body).get("posts", []))
+            except Exception:
+                count = 0
+            return {
+                "status": "up",
+                "elapsed_ms": elapsed,
+                "url": BBS_PUBLIC_URL,
+                "count": count,
+            }
+    except HTTPError as e:
+        return {
+            "status": "auth-error" if e.code in (401, 403) else "down",
+            "elapsed_ms": round((time.time() - t0) * 1000),
+            "url": BBS_PUBLIC_URL,
+            "error": f"HTTP {e.code}",
+        }
+    except Exception as e:
+        return {
+            "status": "down",
+            "elapsed_ms": round((time.time() - t0) * 1000),
+            "url": BBS_PUBLIC_URL,
+            "error": str(e),
+        }
+
+
 def probe_ftp():
     """探测 FTP 服务器并列出根目录。返回 dict。"""
     t0 = time.time()
@@ -325,6 +362,7 @@ def probe_broadcast():
 def get_status():
     return {
         "hub": probe_hub("/"),
+        "bbs": probe_bbs(),
         "ftp": probe_ftp(),
         "broadcast": probe_broadcast(),
         "web": probe_web(),

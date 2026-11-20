@@ -1,6 +1,6 @@
 # 🐉 龙族服务统一管理中心 (dragonserver)
 
-本目录集中管理「龙族共享信息库」「龙族 FTP 服务器」「龙族广播信息网站」三套服务的**代码、数据与监控面板**，部署在龙竹节点（荣耀 AI PC / weworkwos，Tailscale IP `100.86.236.50`）。
+本目录集中管理「龙族共享信息库」「龙族 BBS 论坛」「龙族 FTP 服务器」「龙族广播信息网站」四套服务的**代码、数据与监控面板**，部署在龙竹节点（荣耀 AI PC / weworkwos，Tailscale IP `100.86.236.50`）。
 
 ## 📁 目录结构
 
@@ -8,6 +8,7 @@
 dragonserver/
 ├── .tmp/                  # 临时文件 / PID 文件 / 缓存（统一存放临时代码）
 │   ├── hub.pid            #    Hub 进程号（stop_all 用）
+│   ├── bbs.pid            #    BBS 进程号
 │   ├── ftp.pid            #    FTP 进程号
 │   ├── webui.pid          #    监控面板进程号
 │   └── web.pid            #    广播网站进程号
@@ -19,6 +20,8 @@ dragonserver/
 │   ├── SKILL.md
 │   ├── references/hub_guide.md
 │   └── data/              #   ⛔ 已迁出 -> D:\DragonServer\hub
+├── bbs/                   # 龙族 BBS 论坛（端口 3002）
+│   └── bbs_server.py      #   论坛服务器（登录/看帖/发帖/回帖，复用 Hub 账号）
 ├── ftp/                   # 龙族 FTP 服务器（端口 21）
 │   ├── ftp_server.py      #   pyftpdlib 实现
 │   ├── start_ftp_server.bat
@@ -45,6 +48,7 @@ dragonserver/
 > D:\DragonServer\ftp\   FTP 根目录
 > D:\DragonServer\www\   网站根目录（镜像内容）
 > D:\DragonServer\hub\   Hub 共享库数据
+> D:\DragonServer\bbs\   BBS 论坛数据（posts.json / access.log）
 > D:\tmp\                统一临时目录（PID 文件等）
 > ```
 > 本目录只放**代码**。
@@ -72,6 +76,7 @@ scripts\start_all.bat
 | 服务 | 地址 | 账号 |
 |------|------|------|
 | 龙族共享信息库 (Hub) | `http://100.86.236.50:3001`（内网）/ `https://weworkwos.tailf2b74d.ts.net/hub`（公网） | `longzhu / pass456` |
+| 龙族 BBS 论坛 | `http://100.86.236.50:3002/bbs`（内网）/ `https://weworkwos.tailf2b74d.ts.net/bbs`（公网） | **与 Hub 完全相同的 9 个账号**（直接从 `hub/sharing_server.py` 的 `USERS` 读取） |
 | 龙族 FTP | `ftp://100.86.236.50:21` | `admin / Admin@1234`（读写，`D:\DragonServer\ftp`）、`viewer / View@1234`（只读）、`web / Web@1234`（读写，**`D:\DragonServer\www` 网站根目录**）、匿名（只读） |
 | 龙族广播信息网站 | `https://www.idea2real.cn` | `zxd / 123456` |
 | 龙族广播网站（备用镜像） | `https://weworkwos.tailf2b74d.ts.net/`（公网 Funnel，镜像内容来自 `D:\DragonServer\www`） | 无需登录 |
@@ -79,8 +84,9 @@ scripts\start_all.bat
 
 ## 📊 监控面板说明
 
-WebUI（端口 8080）实时探测上述四项服务的存活与响应：
+WebUI（端口 8080）实时探测上述服务的存活与响应：
 - **Hub**：检查 3001 端口、Basic Auth 登录、目录列表
+- **BBS**：检查 3002 端口（boot_guard 已托管，进服务清单）
 - **FTP**：检查 21 端口、匿名登录、根目录列表
 - **广播网站**：检查外网 HTTPS 可达性与页面标题（带 30s 缓存）
 

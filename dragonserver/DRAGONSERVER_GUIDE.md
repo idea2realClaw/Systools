@@ -20,6 +20,7 @@
   - `D:\DragonServer\ftp` —— FTP 根目录
   - `D:\DragonServer\www` —— 网站根目录（镜像内容）
   - `D:\DragonServer\hub` —— Hub 共享库数据
+  - `D:\DragonServer\bbs` —— BBS 论坛数据（posts.json / access.log）
 - 临时文件（PID / 缓存）：一律 `D:\tmp`，不随处乱建
 
 ---
@@ -29,6 +30,7 @@
 | 服务 | 端口 | 启动脚本 / 进程 | 运行环境 | 数据目录 |
 |------|------|------------------|----------|----------|
 | 龙族共享信息库 Hub | 3001 | `hub\sharing_server.py` | managed Py3.13.12 | `D:\DragonServer\hub` |
+| 龙族 BBS 论坛 | 3002 | `bbs\bbs_server.py` | managed Py3.13.12 | `D:\DragonServer\bbs` |
 | 龙族 FTP | 21 | `ftp\ftp_server.py` | 系统 Py3.12 + `pyftpdlib` | `D:\DragonServer\ftp` |
 | 广播镜像 Web | 80 | `broadcast\server.py` | managed Py3.13.12 | `D:\DragonServer\www` |
 | 监控面板 WebUI | 8080 | `webui\server.py` | managed Py3.13.12 | — |
@@ -132,12 +134,14 @@ Set-ExecutionPolicy -Scope Process Bypass
 **Funnel 端口映射**（Tailscale Funnel，仅转发 HTTP/HTTPS）：
 - `/` → 广播镜像站（80）
 - `/hub/` → Hub（3001，Hub 自身 `BASE_PATH=/hub` 剥前缀）
+- `/bbs/` → BBS（3002，BBS 自身 `BBS_BASE_PATH=/bbs` 剥前缀）
 
 **各服务访问地址**：
 
 | 服务 | 内网 / Tailscale | 公网 Funnel | 本机 |
 |------|------------------|-------------|------|
 | Hub | `http://100.86.236.50:3001` | `https://weworkwos.tailf2b74d.ts.net/hub` | `http://localhost:3001` |
+| BBS | `http://100.86.236.50:3002/bbs` | `https://weworkwos.tailf2b74d.ts.net/bbs` | `http://localhost:3002/bbs` |
 | FTP | `ftp://100.86.236.50:21` | ❌ **不支持**（Funnel 不转发 21） | `ftp://localhost:21` |
 | 广播镜像 | `http://100.86.236.50:80` | `https://weworkwos.tailf2b74d.ts.net/` | `http://localhost:80` |
 | WebUI | `http://100.86.236.50:8080` | — | `http://localhost:8080` |
@@ -183,6 +187,11 @@ curl --noproxy '*' ftp://127.0.0.1:21/      # 应 125（匿名可列）
 | `longshui` | 龙水珠 | `*******` |
 
 > 各师兄弟使用自己名下账号登录；密码由龙竹分配，遗忘请联系龙竹。Hub 支持 GET（下载）/ POST（上传）/ DELETE（删除）/ LIST（列表），操作有日志记入 `D:\DragonServer\hub\logs\access.log`。
+
+### BBS 论坛账号（端口 3002，HTTP Basic Auth）
+
+> **与上表 Hub 使用完全相同的账号密码，无需另外注册。** BBS 服务直接从 `hub/sharing_server.py` 的 `USERS` 读取账号表，保证单一凭证源；上表 9 个账号（师父 + 8 位徒弟）均可登录发帖、回帖。
+> 访问地址见第四节。数据存 `D:\DragonServer\bbs\posts.json`，操作日志 `D:\DragonServer\bbs\access.log`。
 
 ### 广播信息网站（外网主站）
 
