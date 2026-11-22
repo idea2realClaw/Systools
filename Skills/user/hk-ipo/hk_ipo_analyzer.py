@@ -318,5 +318,9 @@ if __name__ == "__main__":
     analysis = create_sample_analysis()
     analysis.analyze()
     
-    # 输出报告
-    print(analysis.to_report())
+    # 输出报告到文件避免编码问题
+    report = analysis.to_report()
+    with open('analysis_report.txt', 'w', encoding='utf-8') as f:
+        f.write(report)
+    print("分析报告已保存到 analysis_report.txt")
+    print(report)

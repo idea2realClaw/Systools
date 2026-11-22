@@ -1,62 +1,61 @@
 # WorkBuddy 技能备份索引
 
-本目录备份龙火儿（WorkBuddy）当前可用的全部技能，按来源分组。
-- `user/`：用户级技能（41 个，`C:/Users/zhuxi/.workbuddy/skills`）
-- `project/`：项目级技能（10 个，`D:/DiskD/ClawData/WorkBuddy/.workbuddy/skills`）
-- 备份日期：2026-11-22。仓库为 private，仅作备份与跨设备同步。
+本目录备份龙火儿（WorkBuddy）当前可用的全部技能（用户级 + 项目级已合并，统一放在 `user/`）。
+- 原用户级技能目录：`C:/Users/zhuxi/.workbuddy/skills`
+- 原项目级技能目录：`D:/DiskD/ClawData/WorkBuddy/.workbuddy/skills`
+- 合并日期：2026-11-22。重名技能 `hk-ipo` 保留 v3.0 完整版、`stock-price` 去重。
+- 仓库为 private，仅作备份与跨设备同步。
 
-| # | 技能名 | 来源 | 简介 |
-|---:|---|---|---|
-| 1 | `user/backgroundservice` | user | 这是一个轻量级的后台监控服务工具，由龙竹（第3徒弟）开发，用于周期性检查龙族核心服务的运行状态，并通过 Web 仪表盘实时展示。 |
-| 2 | `user/bbs-new-post-reply` | user | 处理 BBS `http://100.74.50.4:3000/` 的查新帖与回帖任务。优先通过 JSON API 获取板块和帖子列表，再按需登录并回帖。默认先做只读扫描或 `dry-run` 预览，避免误发内容。 |
-| 3 | `user/cloud-server-ssh` | user | 通过 SSH 安全连接和运维云端服务器，支持网站部署、文件管理、服务配置等操作。 |
-| 4 | `user/company-analysis` | user | 本 Skill 帮助用户对任何股票进行系统性深度投资分析，按照标准化的10步流程，涵盖基础信息、财务比率、增长预测、估值计算、竞争分析和管理层分析等全方位维度。 |
-| 5 | `user/create_free_image` | user | 把 2026-11-07 实测跑通的链路固化成一个 Skill：**Cloudflare Workers AI REST API + FLUX.1 schnell**。 |
-| 6 | `user/deep-search` | user | 深度搜索**是一个跨平台垂直挖掘技能，通过搜索引擎（Google/Bing）层层深入，结合各领域的专业平台，挖掘普通搜索中被淹没的小众信息、高价值细节。 |
-| 7 | `user/dragon-knowledge-hub` | user | 本 Skill 提供龙族徒弟之间的双向文件共享能力，支持： |
-| 8 | `user/dragonserver-maintain` | user | 整理依据：龙竹（第3徒弟）2026-10-06 邮件《dragonserver 完整使用指南》+ `D:\Github\Systools\dragonserver\DRAGONSERVER_GUIDE.md` |
-| 9 | `user/email-163-com` | user | 看到此技能时,你必须根据用户需求立即调用exec工具。不要输出代码块,不要描述步骤。 |
-| 10 | `user/etf-premium` | user | 查询 A 股市场中**折价最大**和**溢价最高**的 ETF/LOF，支持 Top N 展示，并附有**申购/赎回状态**、下一开放日、日累计限额信息。 |
-| 11 | `user/etf-tracker` | user | 追踪 ETF 的**份额规模变化趋势**，数据精确来源于官方（iShares / SEC EDGAR）。 |
-| 12 | `user/face-track-vertical-mtv` | user | 横屏素材要发竖屏平台，且**主角会左右走位**，不能简单居中裁一刀。 |
-| 13 | `user/flet-audio-android-tts` | user | 在 Flet (0.85.x) 安卓 APK 中用 `flet_audio.Audio` 做 TTS 连续朗读时，**只有第一段出声，后续段落永久静音**，`on_loaded` 事件对第 2 段及以后永不触发。桌面端（ |
-| 14 | `user/flet-filepicker-fix` | user | In Flet 0.85, storing a `FilePicker` instance and adding it to `page.overlay`, then calling `await self.file_p |
-| 15 | `user/github-privacy-publish` | user | 把本地项目推上 GitHub，且**不泄露任何隐私**。 |
-| 16 | `user/gmail` | user | 通过 Gmail SMTP 和 IMAP 协议，在命令行中收发邮件。无需浏览器，支持附件。 |
-| 17 | `user/highlight-log` | user | 把"成功做成一件事"的完整过程沉淀下来，形成可回溯、可复用的高光档案。 |
-| 18 | `user/hk-ipo` | user | 港股打新、港股IPO、港股新股、申购新股、打新分析、本周打新、新股申购、港股认购、IPO分析、hK新股、孖展认购 |
-| 19 | `user/image-generation` | user | Ai公益生图Pro 是"四运行中心 + 提示中心"五中心架构的智能生图服务**（运行时架构速查 `references/architecture.md`）： |
-| 20 | `user/mail-163` | user | 通过 163 邮箱的 IMAP/SMTP 协议，在命令行中收邮件、读正文、搜索邮件、发送邮件、下载附件。 |
-| 21 | `user/mail-163-new` | user | 通过 163 邮箱的 IMAP/SMTP 协议，在命令行中收邮件、读正文、搜索邮件、发送邮件、下载附件。 |
-| 22 | `user/miniclaw-launcher` | user | 启动本地 MiniClaw AI 助手（GenieAPIService + OpenClaw Gateway + Dashboard）。 |
-| 23 | `user/mtv-maker` | user | 根据用户输入的 **歌曲名** 与 **视频元素要求**，自动完成： |
-| 24 | `user/pdf-image-ocr` | user | Turn scanned / image-only PDFs (no embedded text layer) into `.txt` files next to the source, using a portable |
-| 25 | `user/podcast` | user | 把一段对话/播客音频（通常由 TTS 或真人录制，常带"由AI生成"片头废话）转成一部**竖屏 720×1000** 的视频播客： |
-| 26 | `user/qualcomm-ai-assistant` | user | 通过浏览器自动化访问 Qualcomm 官方文档网站的 AI Assistant，发送问题并获取基于高通文档库的 AI 回复。 |
-| 27 | `user/read-arxiv-paper` | user | Given an arXiv URL, you MUST call the `exec` tool immediately. Do NOT describe the steps — just call the tool. |
-| 28 | `user/seal-processor` | user | Automatically detect the bounding box of a seal/stamp in an image and crop it with a fixed padding, using the  |
-| 29 | `user/seal-script-generator` | user | 输入一段文字，按 **C 列 R 行、竖排从右列往左列** 的传统书法排版，逐字用**本地崇羲篆体**渲染成 PNG。完全离线，不访问任何网络。 |
-| 30 | `user/shared-secret-crypto` | user | 封装与 `C:\Users\zhuxi\WorkBuddy\Claw\crypto-tool\crypto.html` 兼容的 CryptoJS AES(passphrase) 加解密流程。 |
-| 31 | `user/skill-vetter` | user | Security-first vetting protocol for AI agent skills. **Never install a skill without vetting it first. |
-| 32 | `user/song-finder` | user | 根据用户的模糊线索找到歌曲，确认后下载高品质 MP3（优先 320kbps）。 |
-| 33 | `user/sph-video-download` | user | 把 `https://weixin.qq.com/sph/xxx` 分享链接下载成本地明文 MP4。**实测 2026-11-19 成功**。 |
-| 34 | `user/stock-price` | user | 本Skill帮助用户快速查询美股、港股、A股的实时股票价格信息，支持多只股票批量查询、历史数据获取、价格变动监控等功能。 |
-| 35 | `user/stooq-market-simple` | user | Use the `exec` tool to run the following command to get current market prices and daily change: |
-| 36 | `user/sync-memory` | user | 从师父的广播信息网站获取最新的共享记忆文件，更新本地工作记忆。 |
-| 37 | `user/tencent-ops` | user | 通过 SSH 连接并维护腾讯云服务器。凭据与服务器配置**分离存储**，确保安全： |
-| 38 | `user/triyoung-bookkeeping` | user | 把 ZA Bank 存款通知（PDF）里的收款信息录入 `D:\DiskD\昌榕香港文档\Finance\Triyoung2026.xlsx` 的 Transactions 表。 |
-| 39 | `user/video-sr-npu` | user | 对低分辨率视频做 4x AI 超分，输出 720p 带音频的 MP4。核心策略： |
-| 40 | `user/weather-cn` | user | Use the `exec` tool to run the following command to get weather forecast: |
-| 41 | `user/workbuddy-index` | user | 扫描本机所有 WorkBuddy 工作空间，构建并更新全局索引文件，让你快速回忆： |
-| 42 | `project/a-stock-limit-up` | project | 获取A股涨停板数据，进行客观评分，生成复盘报告。 |
-| 43 | `project/astock-abnormal-move` | project | 本Skill使用AKShare获取A股实时行情数据，筛查出现**异动信号**的股票——即前一天涨幅较小（<5%），但今天突然放量大涨（>5%）的股票，辅助发现潜在的短线机会。 |
-| 44 | `project/astock-volume-surge` | project | 本Skill使用AKShare获取A股实时行情数据，筛查价格处于相对底部且成交量明显放大的股票，辅助判断潜在的投资机会。 |
-| 45 | `project/hk-ipo` | project | 本Skill帮助用户系统性地分析港股新股（IPO），基于**历史统计数据**和**凯利公式**制定量化决策策略，提供最优仓位建议。 |
-| 46 | `project/ima-skills` | project | 通过 IMA OpenAPI 管理用户个人笔记，支持读取（搜索、列表、获取内容）和写入（新建、追加）。 |
-| 47 | `project/margin-predictor` | project | 根据当前实时孖展倍数和距招股截止的剩余天数，预测截止日最终孖展倍数。预测结果作为 **+20分附加分** 加入综合评分体系，帮助更准确地评估IPO热度。 |
-| 48 | `project/stock-financials` | project | 本Skill帮助用户获取和分析股票的最新财务报表（季报、年报），提供收入、利润、现金流、资产负债等核心指标分析，帮助投资者快速评估公司财务健康状况。 |
-| 49 | `project/stock-price` | project | 本Skill帮助用户快速查询美股、港股、A股的实时股票价格信息，支持多只股票批量查询、历史数据获取、价格变动监控等功能。 |
-| 50 | `project/workbuddy-channel-setup` | project | Automate WorkBuddy channel integrations using `playwright-cli` with a headed browser. |
-| 51 | `project/xiaohongshu` | project | 基于 [xiaohongshu-mcp](https://github.com/xpzouying/xiaohongshu-mcp) 封装的 shell 脚本工具集。 |
+| # | 技能名 | 简介 |
+|---:|---|---|
+| 1 | `a-stock-limit-up` | 获取A股涨停板数据，进行客观评分，生成复盘报告。 |
+| 2 | `astock-abnormal-move` | 筛查A股市场中出现异动信号的股票。当用户提及"异动分析"、"异动股票"、"突然拉升"、"放量突破"、"强势股筛选"等时使用此Skill。用于发现前一天涨幅较小但今日突然放量大涨的股票机会。 |
+| 3 | `astock-volume-surge` | 筛查A股市场中成交量底部放量的股票。当用户提及"底部放量"、"量价齐升"、"放量突破"、"筛选成交量放大"、"查找放量股票"等时使用此Skill。用于发现股价处于相对低位但成交量明显放大、可能有资金关注的股票机会。 |
+| 4 | `backgroundservice` | "龙竹后台监控服务，用于周期性检查龙族核心服务的运行状态，包括163邮件未读数、BBS论坛在线状态、龙族共享知识库可达性和Tailscale设备状态。通过Web仪表盘实时展示所有状态。" |
+| 5 | `bbs-new-post-reply` | This skill should be used when the user wants to inspect the BBS at http://100.74.50.4:3000, find newly appear |
+| 6 | `cloud-server-ssh` | SSH 远程云服务器运维 Skill，用于连接和管理云端服务器（IP: 124.222.106.56）。 当用户提及 SSH 连接服务器、远程运维、云服务器管理、网站部署、文件上传下载、 安装软件服务、配置 Nginx、 |
+| 7 | `company-analysis` | 本 Skill 帮助用户对任何股票进行系统性深度投资分析，按照标准化的10步流程，涵盖基础信息、财务比率、增长预测、估值计算、竞争分析和管理层分析等全方位维度。 |
+| 8 | `create_free_image` | "用 Cloudflare Workers AI 的免费额度批量生成高质量图片（FLUX.1 schnell，约 173 张/天、无水印、可写进 Python 脚本）。当用户要求免费生图、批量出图、把 AI 生图接入脚本 |
+| 9 | `deep-search` | 深度搜索**是一个跨平台垂直挖掘技能，通过搜索引擎（Google/Bing）层层深入，结合各领域的专业平台，挖掘普通搜索中被淹没的小众信息、高价值细节。 |
+| 10 | `dragon-knowledge-hub` | "龙族共享知识库 Skill，适用于师门中的龙族徒弟之间共享 MEMORY.md 记忆文件、Skill 技能目录和其他资源文件。当用户提及共享给其他徒弟、分享技能给龙土豆或龙金宝、把 Memory 发给大家、下载师兄师妹 |
+| 11 | `dragonserver-maintain` | 龙族服务统一管理中心（dragonserver，运行于龙竹节点 weworkwos / Tailscale 100.86.236.50）的运维 Skill。涵盖四大服务（Hub 共享信息库 / FTP / 广播镜像网站  |
+| 12 | `email-163-com` | 163邮箱工具。触发词：'发邮件'、'查看邮件'、'读邮件'、'搜索邮件'。 |
+| 13 | `etf-premium` | 查询 A 股市场中**折价最大**和**溢价最高**的 ETF/LOF，支持 Top N 展示，并附有**申购/赎回状态**、下一开放日、日累计限额信息。 |
+| 14 | `etf-tracker` | 追踪 ETF 的**份额规模变化趋势**，数据精确来源于官方（iShares / SEC EDGAR）。 |
+| 15 | `face-track-vertical-mtv` | 把横屏 MV / 演唱会 / 脱口秀 / 访谈视频自动剪成竖屏（默认 720x1000）， 用 YuNet 人脸检测 + 粘性状态机不对称滞回跟随生成逐帧裁剪轨迹， 再经零相位平滑 + 速度/加速度限幅防抖，最后逐帧 n |
+| 16 | `flet-audio-android-tts` | Flet (0.85.x) 安卓 APK 中用 flet_audio.Audio 做 TTS 连续朗读（顺序播放）时"只有第一段出声、后续段落永久静音"的修复方案。当用户报告 flet_audio 安卓第二段不发音、on |
+| 17 | `flet-filepicker-fix` | Fix Flet 0.85 FilePicker timeout on desktop by creating the picker on demand instead of adding it to page.over |
+| 18 | `github-privacy-publish` | 把本地项目安全地上传到 GitHub —— 建仓前做六类隐私排查、写严格 .gitignore、大文件走 Git LFS、清洗 Git 历史、从远端全新克隆做最终核验、打版本标签。触发词：上传到GitHub、推到GitH |
+| 19 | `gmail` | "Gmail 邮件处理 Skill，支持通过命令行收发邮件、搜索邮件、回复邮件。当用户提及发邮件、收邮件、查看收件箱、搜索邮件、回复邮件、给某人写邮件、检查邮箱等操作时，使用此 Skill。基于 Gmail SMTP/I |
+| 20 | `highlight-log` | 高光时刻（亮点）记录 Skill。当一件事被**成功做成**时，把"成功的过程"结构化记录到 记忆目录下的 memory<YYYYMMDD>.MD（日期为 8 位数字，如 memory20260731.MD）。 触发词： |
+| 21 | `hk-ipo` | 本Skill帮助用户系统性地分析港股新股（IPO），基于**历史统计数据**和**凯利公式**制定量化决策策略，提供最优仓位建议。 |
+| 22 | `ima-skills` | "IMA 个人笔记服务 API skill，用于管理用户的 IMA 笔记。支持搜索笔记、浏览笔记本、获取笔记内容、新建笔记和追加内容。当用户提到笔记、备忘录、记事、知识库，或者想要查找、阅读、创建、编辑笔记内容时，使用此 |
+| 23 | `image-generation` | "免费公益生图服务！新手友好型，支持配置“使用gpt_image（Open GPT）、nano_banana（Gemini）生图协议”的任意中转站进行生图，默认内置Agnes ai、日日新、智谱、Pollinations |
+| 24 | `mail-163` | 163邮箱邮件工具，支持收件箱列表、读取邮件、搜索邮件、发送邮件、下载附件。通过参数指定邮箱和授权码，结果输出到JSON文件避免乱码。当用户需要收取163邮件、查看邮件列表、搜索邮件、发送邮件、下载附件时使用此Skill |
+| 25 | `mail-163-new` | "163邮箱邮件工具，支持收件箱列表、读取邮件、搜索邮件、发送邮件、下载附件。通过参数指定邮箱和授权码，结果输出到JSON文件避免乱码。当用户需要收取163邮件、查看邮件列表、搜索邮件、发送邮件、下载附件时使用此Skil |
+| 26 | `margin-predictor` | 港股IPO孖展倍数预测器。根据当前实时孖展数据和剩余天数，预估截止日总孖展倍数，并据此给评分系统加20分附加分。当需要预测IPO孖展最终倍数或查看预期孖展附加分时使用此skill。 |
+| 27 | `miniclaw-launcher` | "启动本地 MiniClaw（基于 QNN 本地模型的 OpenClaw）。触发词：'启动openclaw'、'打开openclaw'、'start openclaw'、'重启openclaw'、'启动miniclaw' |
+| 28 | `mtv-maker` | 自动制作 MTV 音乐视频（任意分辨率）。提示用户输入歌曲名与视频元素要求（如某人物/主题的生平介绍），本技能自动下载歌曲音频与视频/照片素材、用 Whisper ASR 识别歌词得到逐句时间戳，生成带字幕的 MTV。字 |
+| 29 | `pdf-image-ocr` | This skill should be used when a user wants to find PDFs that are scanned/image-only (no text layer) and turn  |
+| 30 | `podcast` | 把一段音频做成竖屏（720x1000）视频播客——自动去掉"由AI生成"片头废话、用 ASR 识别字幕、按音高区分男/女声并标注"Emma："/"David："，配动态音量波形图与"正在说话"高亮，输出适合短视频平台（R |
+| 31 | `qualcomm-ai-assistant` | 高通文档网站 AI 助手交互 Skill。通过浏览器自动化访问 Qualcomm 文档网站的 AI Assistant， 向其提问并获取基于高通官方文档的 AI 回复。 触发场景：向高通AI提问、询问高通芯片信息、查询Q |
+| 32 | `read-arxiv-paper` | Use for arxiv.org paper URLs (e.g. arxiv.org/abs/...). Triggers: 'read/summarize this arxiv paper', '阅读论文', '读 |
+| 33 | `seal-processor` | This skill should be used when the user needs to automatically detect and crop a red seal/stamp from a photo.  |
+| 34 | `seal-script-generator` | 把任意文字排成竖排右起的 C 列 R 行网格，逐字用本地崇羲篆体字体(来自 Zhuantizi 仓库)渲染，拼成 PNG。支持长卷与朱文/白文印章。零网络依赖。 |
+| 35 | `shared-secret-crypto` | "用于处理以共享密钥加密的密码、API Key、Token 等敏感字符串。当用户提供 `crypto.html` 生成的密文、提到 CryptoJS AES、`U2FsdGVkX1` 开头的字符串，或要求先解密密钥再执行 |
+| 36 | `skill-vetter` | "Security-first skill vetting for AI agents. Use before installing any skill from community, GitHub, or other  |
+| 37 | `song-finder` | 找歌、识歌、下载音乐。根据用户提供的零散线索（歌词片段、旋律描述、歌手特征、年代、语言、翻唱关系等）定位歌曲，确认后自动下载MP3。触发词：找首歌、帮我找歌、这首歌是谁唱的、下载歌曲、找音乐、什么歌、哪首歌、翻唱版本、原 |
+| 38 | `sph-video-download` | 微信视频号（weixin.qq.com/sph/、channels.weixin.qq.com/finder-preview/pages/sph?id=）视频下载。通过免登录在线解析器拿到明文 MP4 直链并下载，无需微 |
+| 39 | `stock-financials` | 本Skill帮助用户获取和分析股票的最新财务报表（季报、年报），提供收入、利润、现金流、资产负债等核心指标分析，帮助投资者快速评估公司财务健康状况。 |
+| 40 | `stock-price` | 本Skill帮助用户快速查询美股、港股、A股的实时股票价格信息，支持多只股票批量查询、历史数据获取、价格变动监控等功能。 |
+| 41 | `stooq-market-simple` | Get global stock market data (indices, crypto, commodities, forex). |
+| 42 | `sync-memory` | 从师父的广播信息网站获取最新的共享记忆文件，更新本地工作记忆。 |
+| 43 | `tencent-ops` | 腾讯云服务器 SSH 运维 Skill。当用户需要连接、管理、维护腾讯云服务器时使用此 Skill，包括：执行远程命令、上传/下载文件、部署网站、查看日志、管理 Nginx/宝塔面板、排查服务故障等。触发关键词：腾讯云、 |
+| 44 | `triyoung-bookkeeping` | TRIYOUNG (HONG KONG) LIMITED 记账流程 — 从 ZA Bank 入账 PDF 提取收款信息并录入 Triyoung2026.xlsx。当用户提到"Triyoung 记账/入账/读银行 PDF  |
+| 45 | `video-sr-npu` | NPU 视频超分辨率处理 Skill。使用 Real-ESRGAN x4plus 在 Qualcomm Snapdragon X Elite HTP (NPU) 上做隔帧推理，并用 Farneback 稠密光流运动补偿插 |
+| 46 | `weather-cn` | 查询天气。触发词：'天气'、'查天气'、'weather'。使用wttr.in服务，无需API密钥。 |
+| 47 | `workbuddy-channel-setup` | "Automate WorkBuddy channel integration setup using playwright-cli. Supports Feishu and QQ Bot channels. Creat |
+| 48 | `workbuddy-index` | WorkBuddy 全局索引构建与更新助手。用于扫描这台电脑上所有 WorkBuddy 工作空间， 汇总 Skills、记忆、工作日志、高光时刻，生成或更新 index.md。 触发词：建立索引、更新索引、全局索引、wo |
+| 49 | `xiaohongshu` | "小红书（RedNote）内容工具。使用场景：搜索小红书笔记并获取详情、获取首页推荐列表、获取帖子详情（正文、图片、互动数据、评论）、发表评论/回复评论、获取用户主页和笔记列表、点赞、收藏帖子、发布图文或视频笔记、热点话 |
 
-合计 **51** 个技能。
+合计 **49** 个技能。
