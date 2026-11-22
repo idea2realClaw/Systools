@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-龙族 BBS 论坛服务器（v2，2026-11-22）
+龙族 BBS 论坛服务器（v2.1，2026-11-22）
 
-- 复用「龙族共享信息库 Hub」的同一套账号（HTTP Basic Auth），
-  用户名/密码直接从 hub/sharing_server.py 的 USERS 读取，保持单一凭证源。
-- 功能：登录、按板块看帖、看帖详情、发帖、回帖、板块管理。
-- 缺省板块「畅所欲言」；发帖未指定板块时归入该板块。
-- 表单提交后显示「发帖成功」页面；程序化调用可用 format=json 或 JSON body 取回 JSON。
-- 数据存 D:\\DragonServer\\bbs\\posts.json（遵循师父的数据目录规范）。
-- 端口默认 3002；挂载到 Funnel /bbs/ 时由 BBS_BASE_PATH 剥除前缀。
+- 账号来源：复用「龙族共享信息库 Hub」的 USERS（hub/sharing_server.py），单一凭证源。
+- 网页认证：签名 Cookie 会话 + 自带登录页，支持「退出登录」后用其他账号重新登录。
+  HTTP Basic Auth 凭据会被浏览器缓存，纯 Basic 无法真正退出，故网页改走会话；
+  退出时写一棵短时标记 cookie，屏蔽浏览器自动带上的旧 Basic 凭据。
+- API 认证：/api/* 继续支持 Basic Auth（兼容已发给师兄弟的 curl 示例），
+  同时也接受网页会话 Cookie；会话优先，保证换账号后身份正确。
+- 功能：按板块看帖、看帖详情、发帖、回帖、板块管理、发帖成功页。
+- 缺省板块「畅所欲言」；旧 posts.json 自动补 board_id。
+- 数据存 D:\\DragonServer\\bbs\\posts.json；会话密钥存同目录 session_secret.key。
+- 端口默认 3002；Funnel 挂载 /bbs/ 时由 BBS_BASE_PATH 剥除前缀。
 
 环境变量：
   BBS_PORT       监听端口（默认 3002）
@@ -21,11 +24,14 @@
 from __future__ import annotations
 
 import base64
+import hashlib
+import hmac
 import html
 import http.server
 import importlib.util
 import json
 import os
+import secrets
 import sys
 import urllib.parse
 from datetime import datetime
@@ -43,6 +49,7 @@ BASE_PATH = os.environ.get("BBS_BASE_PATH", "/bbs").rstrip("/")
 DRAGON_ROOT = os.environ.get("DRAGON_ROOT") or r"D:\DragonServer"
 DATA_DIR = Path(os.environ.get("BBS_DATA_DIR") or str(Path(DRAGON_ROOT) / "bbs"))
 POSTS_FILE = DATA_DIR / "posts.json"
+SECRET_FILE = DATA_DIR / "session_secret.key"
 TMP_ROOT = Path(os.environ.get("DRAGON_TMP") or r"D:\tmp")
 PID_FILE = TMP_ROOT / "bbs.pid"
 
@@ -50,6 +57,11 @@ DEFAULT_BOARD_ID = 1
 DEFAULT_BOARD_NAME = "畅所欲言"
 # 板块管理权限：师父（服务器所有者）+ 龙竹（服务器维护者）。要放开给其他人改这里。
 ADMINS = {"zxd", "longzhu"}
+
+SESSION_COOKIE = "bbs_session"
+LOGOUT_COOKIE = "bbs_logged_out"
+SESSION_MAX_AGE = 30 * 24 * 3600   # 30 天
+LOGOUT_MARK_AGE = 10 * 60          # 退出后屏蔽旧 Basic 凭据 10 分钟
 
 # 显示名（与 Hub 账号对应；未列出则直接显示用户名）
 DISPLAY_NAMES = {
@@ -65,7 +77,7 @@ STYLE = """
 body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
      background:var(--bg);color:var(--tx);padding:1.4rem 1rem 3rem;line-height:1.65}
 .wrap{max-width:860px;margin:0 auto}
-header{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:.3rem}
+header{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin-bottom:.3rem}
 h1{font-size:1.7rem}
 .spacer{flex:1}
 .who{color:var(--mu);font-size:.9rem}
@@ -73,6 +85,7 @@ h1{font-size:1.7rem}
      border:0;border-radius:8px;padding:.55rem 1.1rem;cursor:pointer;font:inherit}
 .btn:hover{filter:brightness(1.12)}
 .btn.ghost{background:transparent;border:1px solid var(--bd);color:var(--tx)}
+.btn.sm{padding:.35rem .75rem;font-size:.85rem}
 .sub{color:var(--mu);font-size:.92rem;margin-bottom:1.1rem}
 nav{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.1rem}
 nav a{color:var(--mu);text-decoration:none;border:1px solid var(--bd);
@@ -99,8 +112,8 @@ label{font-size:.88rem;color:var(--mu)}
 .success .mark{font-size:2.6rem;color:var(--ok)}
 .success h2{margin:.5rem 0 1rem}
 .success .links{display:flex;gap:.7rem;justify-content:center;margin-top:1.3rem}
-.hint{color:var(--mu);font-size:.85rem;margin-top:1rem}
-forbidden{color:#fca5a5}
+.hint{color:var(--mu);font-size:.85rem;margin-top:.6rem}
+.forbidden{color:#fca5a5}
 """
 
 
@@ -119,6 +132,27 @@ def load_users() -> dict:
 
 
 USERS = load_users()
+
+
+def load_secret() -> bytes:
+    """加载/创建会话签名密钥（持久化，服务重启后已登录的 Cookie 仍有效）。"""
+    try:
+        if SECRET_FILE.is_file():
+            value = SECRET_FILE.read_text(encoding="ascii").strip()
+            if len(value) >= 32:
+                return value.encode("ascii")
+    except Exception:
+        pass
+    value = secrets.token_hex(32)
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        SECRET_FILE.write_text(value, encoding="ascii")
+    except Exception:
+        pass
+    return value.encode("ascii")
+
+
+SESSION_SECRET = load_secret()
 
 
 def write_pid() -> None:
@@ -212,7 +246,65 @@ def log_action(user: str, action: str, detail: str, status: int) -> None:
 
 
 class BBSHandler(http.server.BaseHTTPRequestHandler):
-    server_version = "DragonBBS/2.0"
+    server_version = "DragonBBS/2.1"
+
+    # ---------- Cookie / 会话 ----------
+    def parse_cookies(self) -> dict:
+        out = {}
+        raw = self.headers.get("Cookie", "")
+        for part in raw.split(";"):
+            if "=" in part:
+                k, v = part.strip().split("=", 1)
+                out[k] = v
+        return out
+
+    def sign_session(self, user: str) -> str:
+        sig = hmac.new(SESSION_SECRET, user.encode("utf-8"), hashlib.sha256).hexdigest()
+        return user + "." + sig
+
+    def session_user(self):
+        """返回有效会话用户名，无效返回 None。"""
+        value = self.parse_cookies().get(SESSION_COOKIE, "")
+        if "." not in value:
+            return None
+        user, sig = value.rsplit(".", 1)
+        if user not in USERS:
+            return None
+        expect = hmac.new(SESSION_SECRET, user.encode("utf-8"), hashlib.sha256).hexdigest()
+        return user if hmac.compare_digest(sig, expect) else None
+
+    @staticmethod
+    def _cookie(name: str, value: str, age: int) -> str:
+        return (f"{name}={value}; Path={BASE_PATH or '/'}; Max-Age={age}; "
+                f"HttpOnly; SameSite=Lax")
+
+    def session_cookie(self, user: str) -> str:
+        return self._cookie(SESSION_COOKIE, self.sign_session(user), SESSION_MAX_AGE)
+
+    @staticmethod
+    def clear_session_cookie() -> str:
+        return BBSHandler._cookie(SESSION_COOKIE, "", 0)
+
+    @staticmethod
+    def logout_marker_cookie() -> str:
+        return BBSHandler._cookie(LOGOUT_COOKIE, "1", LOGOUT_MARK_AGE)
+
+    @staticmethod
+    def clear_logout_marker_cookie() -> str:
+        return BBSHandler._cookie(LOGOUT_COOKIE, "", 0)
+
+    def has_logout_marker(self) -> bool:
+        return self.parse_cookies().get(LOGOUT_COOKIE) == "1"
+
+    def cookie_path_prefix(self) -> str:
+        return (BASE_PATH or "") + "/"
+
+    def safe_next(self, value) -> str:
+        """防开放重定向：只允许本站 BBS 路径。"""
+        prefix = self.cookie_path_prefix()
+        if isinstance(value, str) and value.startswith(prefix) and not value.startswith("//"):
+            return value
+        return base("/")
 
     # ---------- 基础工具 ----------
     def do_AUTHHEAD(self) -> None:
@@ -225,6 +317,10 @@ class BBSHandler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def check_auth(self):
+        """会话优先；无会话时才看 Basic Auth（兼容 API 脚本与老浏览器）。"""
+        user = self.session_user()
+        if user:
+            return True, user
         header = self.headers.get("Authorization")
         if not header:
             return False, None
@@ -255,10 +351,16 @@ class BBSHandler(http.server.BaseHTTPRequestHandler):
         return {k: v[0] for k, v in urllib.parse.parse_qs(
             self.path.split("?", 1)[1], keep_blank_values=True).items()}
 
+    def extra_cookies(self):
+        return getattr(self, "_extra_cookies", [])
+
     def send_json(self, obj, status: int = 200) -> None:
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        for c in self.extra_cookies():
+            self.send_header("Set-Cookie", c)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -268,6 +370,20 @@ class BBSHandler(http.server.BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-type", "text/html; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
+        for c in self.extra_cookies():
+            self.send_header("Set-Cookie", c)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def redirect(self, location: str, cookies=None, status: int = 302) -> None:
+        body = f"Redirecting to {html.escape(location)}".encode("utf-8")
+        self.send_response(status)
+        self.send_header("Location", location)
+        self.send_header("Content-type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        for c in (cookies or []):
+            self.send_header("Set-Cookie", c)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -300,7 +416,8 @@ class BBSHandler(http.server.BaseHTTPRequestHandler):
 
     # ---------- 页面 ----------
     def layout(self, user: str, body: str, active: int | None = None,
-               title: str = "龙族 BBS", show_compose: bool = True) -> str:
+               title: str = "龙族 BBS", show_compose: bool = True,
+               logged_in: bool = True) -> str:
         db = read_db()
         boards = db["boards"]
         nav = "<a href='" + base("/") + ("' class='on'>" if active is None else "'>") + "全部帖子</a>"
@@ -308,24 +425,43 @@ class BBSHandler(http.server.BaseHTTPRequestHandler):
             on = " class='on'" if active == b.get("id") else ""
             nav += (f"<a href='{base('/board/' + str(b['id']))}'{on}>"
                     f"{html.escape(b.get('name', ''))}</a>")
-        if user in ADMINS:
-            nav += f"<a href='{base('/admin')}'>板块管理</a>"
-        compose = ""
-        if show_compose:
-            target = base("/new")
-            if active is not None:
-                target += "?board=" + str(active)
-            compose = f"<a class='btn' href='{target}'>＋ 发新帖</a>"
+        who = compose = logout = ""
+        if logged_in:
+            if user in ADMINS:
+                nav += f"<a href='{base('/admin')}'>板块管理</a>"
+            who = f"<span class='who'>{html.escape(DISPLAY_NAMES.get(user, user))}</span>"
+            if show_compose:
+                target = base("/new")
+                if active is not None:
+                    target += "?board=" + str(active)
+                compose = f"<a class='btn' href='{target}'>＋ 发新帖</a>"
+            logout = (f"<a class='btn ghost sm' href='{base('/logout')}'>"
+                      f"退出登录</a>")
         return f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title><style>{STYLE}</style></head><body><div class="wrap">
 <header><h1>🐉 龙族 BBS</h1><div class="spacer"></div>
-<span class="who">{html.escape(DISPLAY_NAMES.get(user, user))}</span>{compose}</header>
+{who}{compose}{logout}</header>
 <div class="sub">与龙族共享信息库相同账号登录 · 师父与师兄弟的公告板</div>
 <nav>{nav}</nav>
 {body}
 </div></body></html>"""
+
+    def render_login(self, error: str = "", next_path: str | None = None) -> str:
+        nxt = html.escape(self.safe_next(next_path or base("/")), quote=True)
+        err = f"<p class='forbidden'>{html.escape(error)}</p>" if error else ""
+        body = f"""<div class="card" style="max-width:430px;margin:1.6rem auto">
+<b style="font-size:1.1rem">登录龙族 BBS</b>
+<div class="hint">用共享信息库同一套账号登录。退出后可以换其他账号。</div>
+{err}
+<form method="post" action="{base('/login')}">
+<input type="hidden" name="next" value="{nxt}">
+<label>用户名</label><input name="username" autocomplete="username" required>
+<label>密码</label><input name="password" type="password"
+ autocomplete="current-password" required>
+<button type="submit" style="margin-top:.8rem">登录</button></form></div>"""
+        return self.layout("", body, title="登录 - 龙族 BBS", logged_in=False)
 
     def render_posts(self, user: str, board_id: int | None) -> str:
         db = read_db()
@@ -410,13 +546,48 @@ class BBSHandler(http.server.BaseHTTPRequestHandler):
 <button type="submit" style="margin-top:.6rem">新增板块</button></form></div>"""
         return self.layout(user, body, title="板块管理 - 龙族 BBS", show_compose=False)
 
+    # ---------- 认证分流 ----------
+    def auth_or_redirect(self, path: str):
+        """网页：有会话直接用；退出的标记屏蔽浏览器缓存的 Basic；否则跳登录页。
+        返回 (user or None)；已处理响应则返回 None 由调用方 return。
+        """
+        session = self.session_user()
+        ok, user = self.check_auth()
+        if self.has_logout_marker() and session is None:
+            ok = False  # 退出后，不认浏览器自动带上的旧 Basic 凭据
+        if not ok:
+            nxt = self.safe_next(self.path)
+            target = base("/login") + "?" + urllib.parse.urlencode({"next": nxt})
+            self.redirect(target)
+            return None
+        if session is None:
+            # 通过 Basic 访问网页（老链接/curl）：顺手建会话，之后走登录态
+            self._extra_cookies.append(self.session_cookie(user))
+        return user
+
     # ---------- GET ----------
     def do_GET(self) -> None:
-        ok, user = self.check_auth()
-        if not ok:
-            self.do_AUTHHEAD()
-            return
+        self._extra_cookies = []
         path = self.parse_path()
+        if path == "/login":
+            self.send_html(self.render_login(next_path=self.query().get("next", "")))
+            return
+        if path == "/logout":
+            self.logout_user = self.session_user() or "-"
+            self.redirect(base("/login"), cookies=[
+                self.clear_session_cookie(), self.logout_marker_cookie()])
+            return
+
+        is_api = path.startswith("/api/")
+        if not is_api:
+            user = self.auth_or_redirect(path)
+            if user is None:
+                return
+        else:
+            ok, user = self.check_auth()
+            if not ok:
+                self.do_AUTHHEAD()
+                return
         try:
             if path in ("/", "/index.html"):
                 self.send_html(self.render_posts(user, None))
@@ -466,11 +637,33 @@ class BBSHandler(http.server.BaseHTTPRequestHandler):
 
     # ---------- POST ----------
     def do_POST(self) -> None:
-        ok, user = self.check_auth()
-        if not ok:
-            self.do_AUTHHEAD()
-            return
+        self._extra_cookies = []
         path = self.parse_path()
+        if path == "/login":
+            data = self.read_body()
+            user = str(data.get("username", "")).strip()
+            pwd = str(data.get("password", ""))
+            nxt = self.safe_next(data.get("next", ""))
+            if user in USERS and USERS[user] == pwd:
+                log_action(user, "LOGIN", "form", 200)
+                self.redirect(nxt, cookies=[
+                    self.session_cookie(user), self.clear_logout_marker_cookie()])
+            else:
+                log_action(user or "-", "LOGIN_FAIL", "form", 401)
+                self.send_html(self.render_login(
+                    error="用户名或密码不正确，请重试", next_path=nxt), 401)
+            return
+
+        is_api = path.startswith("/api/")
+        if not is_api:
+            user = self.auth_or_redirect(path)
+            if user is None:
+                return
+        else:
+            ok, user = self.check_auth()
+            if not ok:
+                self.do_AUTHHEAD()
+                return
         try:
             data = self.read_body()
 
@@ -580,7 +773,7 @@ def main() -> None:
     write_pid()
     with http.server.ThreadingHTTPServer(("", PORT), BBSHandler) as httpd:
         print("=" * 60)
-        print("🐉 龙族 BBS 论坛服务器 v2")
+        print("🐉 龙族 BBS 论坛服务器 v2.1（会话登录版）")
         print("=" * 60)
         print(f"📍 本地/内网: http://localhost:{PORT}{BASE_PATH}/")
         if BASE_PATH:
@@ -588,7 +781,7 @@ def main() -> None:
         print(f"📁 数据目录: {DATA_DIR}")
         print(f"👥 账号来源: hub/sharing_server.py USERS（共 {len(USERS)} 人，与 Hub 相同）")
         print(f"🧩 缺省板块: {DEFAULT_BOARD_NAME}")
-        print("✅ 功能: 登录 / 按板块看帖 / 发帖 / 回帖 / 板块管理")
+        print("✅ 功能: 会话登录 / 退出换号 / 按板块看帖 / 发帖 / 回帖 / 板块管理")
         print("=" * 60)
         httpd.serve_forever()
 
