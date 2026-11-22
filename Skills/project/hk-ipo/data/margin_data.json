@@ -1,0 +1,48 @@
+{
+  "generated_at": "2026-03-28 12:48:51",
+  "count": 2,
+  "data": {
+    "00664.HK": {
+      "code": "00664.HK",
+      "name": "铜师傅",
+      "ipo_end": "2026-03-27",
+      "history": [
+        {
+          "day": 1,
+          "date": "2026-03-28",
+          "ratio": 46.14,
+          "source": "manual",
+          "recorded_at": "2026-03-28 12:48:51"
+        }
+      ],
+      "current": 46.14,
+      "predicted_final": 46.14,
+      "confidence": "high",
+      "trend": "已截止（实际数据）",
+      "last_updated": "2026-03-28",
+      "data_source": "manual",
+      "tier": "15-100倍（中等）"
+    },
+    "03625.HK": {
+      "code": "03625.HK",
+      "name": "傅里叶",
+      "ipo_end": "2026-03-27",
+      "history": [
+        {
+          "day": 1,
+          "date": "2026-03-28",
+          "ratio": 1739.52,
+          "source": "manual",
+          "recorded_at": "2026-03-28 12:48:51"
+        }
+      ],
+      "current": 1739.52,
+      "predicted_final": 1739.52,
+      "confidence": "high",
+      "trend": "已截止（实际数据）",
+      "last_updated": "2026-03-28",
+      "data_source": "manual",
+      "tier": "1000-2000倍（超级火爆）"
+    }
+  }
+}

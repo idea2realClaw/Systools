@@ -1,0 +1,109 @@
+{
+  "fetch_time": "2026-06-30 08:00:00",
+  "source": "VBKR (https://www.vbkr.com/ipo/hk/v2/ipo-hk-index)",
+  "count": 8,
+  "ipo_list": [
+    {
+      "stock_code": "02667.HK",
+      "company_name": "同仁堂医养",
+      "issuance_price": "5.48-6.21",
+      "lot_size": 500,
+      "lot_cost": 3136.31,
+      "margin_ratio": 42.16,
+      "status": "可认购",
+      "deadline": "2026-07-02 10:00",
+      "listing_date": "2026-07-07",
+      "sponsor": "中金公司",
+      "cornerstone": "航空港科技资本、Aurora SF、CICCFT，合计2.96亿港元"
+    },
+    {
+      "stock_code": "09971.HK",
+      "company_name": "基本半导体",
+      "issuance_price": "27.49-31.62",
+      "lot_size": 200,
+      "lot_cost": 6387.78,
+      "margin_ratio": 179.26,
+      "status": "可认购",
+      "deadline": "2026-07-03 10:00",
+      "listing_date": "2026-07-08",
+      "sponsor": "中信证券、国金证券(香港)、中银国际",
+      "cornerstone": "待确认",
+      "note": "18C规则上市，碳化硅功率器件，持续亏损"
+    },
+    {
+      "stock_code": "07687.HK",
+      "company_name": "易控智驾",
+      "issuance_price": "81.16-87.90",
+      "lot_size": 50,
+      "lot_cost": 4440.34,
+      "margin_ratio": 5.80,
+      "status": "可认购",
+      "deadline": "2026-07-03 10:00",
+      "listing_date": "2026-07-08",
+      "sponsor": "海通国际",
+      "cornerstone": "紫金矿业、徐工集团、富达国际、摩根大通、霸菱等11家，合计11.44亿港元(49.79%)"
+    },
+    {
+      "stock_code": "07656.HK",
+      "company_name": "瑞为技术",
+      "issuance_price": "21.66",
+      "lot_size": 200,
+      "lot_cost": 4375.69,
+      "margin_ratio": 51.51,
+      "status": "可认购",
+      "deadline": "2026-07-03 10:00",
+      "listing_date": "2026-07-08",
+      "green_shoe": "无"
+    },
+    {
+      "stock_code": "08090.HK",
+      "company_name": "宝盖新材",
+      "issuance_price": "6.15-8.50",
+      "lot_size": 500,
+      "lot_cost": 4297.91,
+      "margin_ratio": 20.08,
+      "status": "可认购",
+      "deadline": "2026-07-03 10:00",
+      "listing_date": "2026-07-08",
+      "note": "GEM上市"
+    },
+    {
+      "stock_code": "01770.HK",
+      "company_name": "东方科脉",
+      "issuance_price": "78.64-101.10",
+      "lot_size": 50,
+      "lot_cost": 5106.50,
+      "margin_ratio": 13.21,
+      "status": "可认购",
+      "deadline": "2026-07-03 10:00",
+      "listing_date": "2026-07-08"
+    },
+    {
+      "stock_code": "06880.HK",
+      "company_name": "MOMENTA-W",
+      "issuance_price": "295.60",
+      "lot_size": 20,
+      "lot_cost": 5971.62,
+      "margin_ratio": 11.83,
+      "status": "可认购",
+      "deadline": "2026-07-03 10:00",
+      "listing_date": "2026-07-08",
+      "sponsor": "中金公司、德意志银行",
+      "cornerstone": "GIC、富达、梅赛德斯-奔驰、比亚迪等14家"
+    },
+    {
+      "stock_code": "00668.HK",
+      "company_name": "安克创新",
+      "issuance_price": "99.32",
+      "lot_size": 100,
+      "lot_cost": 10032.16,
+      "margin_ratio": 20.20,
+      "status": "待上市",
+      "dark_pool_date": "2026-06-30",
+      "listing_date": "2026-07-02",
+      "sponsor": "中金公司、高盛",
+      "cornerstone": "施罗德、Aspex、信安资金管理等14家，2.95亿美元",
+      "note": "A+H股，A股300866，AH折让约19%"
+    }
+  ]
+}

@@ -1,0 +1,313 @@
+{
+  "description": "深度搜索平台矩阵，按领域划分垂直搜索目标",
+  "categories": {
+    "通用": {
+      "description": "通用搜索引擎和新闻源",
+      "platforms": [
+        {
+          "id": "bing",
+          "name": "Bing搜索",
+          "url": "https://www.bing.com/search?q={QUERY}",
+          "search_depth": 3,
+          "priority": 1,
+          "notes": "主力搜索引擎，挖掘第2-3页结果"
+        },
+        {
+          "id": "google",
+          "name": "Google搜索",
+          "url": "https://www.google.com/search?q={QUERY}&start={START}",
+          "search_depth": 3,
+          "priority": 2,
+          "notes": "补充Google结果，注意反爬"
+        },
+        {
+          "id": "bing_news",
+          "name": "Bing新闻",
+          "url": "https://www.bing.com/news/search?q={QUERY}&qft=interval=7",
+          "search_depth": 2,
+          "priority": 3,
+          "notes": "近7天新闻，挖掘最新动态"
+        },
+        {
+          "id": "baidu",
+          "name": "百度搜索",
+          "url": "https://www.baidu.com/s?wd={QUERY}&pn={PAGE}",
+          "search_depth": 3,
+          "priority": 2,
+          "notes": "中文内容优先，B端资源丰富"
+        }
+      ]
+    },
+    "公司人物": {
+      "description": "公司背景、融资、管理层动态",
+      "platforms": [
+        {
+          "id": "linkedin",
+          "name": "LinkedIn",
+          "url": "https://www.google.com/search?q=site:linkedin.com+{QUERY}",
+          "search_depth": 2,
+          "priority": 1,
+          "notes": "管理层履历、职位变动、员工动态"
+        },
+        {
+          "id": "crunchbase",
+          "name": "Crunchbase",
+          "url": "https://www.crunchbase.com/discover/search?q={QUERY}",
+          "search_depth": 1,
+          "priority": 2,
+          "notes": "融资历史、估值、投资者关系"
+        },
+        {
+          "id": "tianyancha",
+          "name": "天眼查",
+          "url": "https://www.tianyancha.com/search?key={QUERY}",
+          "search_depth": 1,
+          "priority": 3,
+          "notes": "中国公司工商信息、股东结构"
+        },
+        {
+          "id": "xueqiu",
+          "name": "雪球",
+          "url": "https://xueqiu.com/search?q={QUERY}&type=status",
+          "search_depth": 2,
+          "priority": 2,
+          "notes": "投资者讨论、机构持仓、小道消息"
+        },
+        {
+          "id": "eastmoney",
+          "name": "东方财富",
+          "url": "https://so.eastmoney.com/News/s?keyword={QUERY}",
+          "search_depth": 2,
+          "priority": 3,
+          "notes": "A股/港股公告、研报、资金流向"
+        },
+        {
+          "id": "glassdoor",
+          "name": "Glassdoor",
+          "url": "https://www.glassdoor.com/Search/results.htm?keyword={QUERY}",
+          "search_depth": 1,
+          "priority": 4,
+          "notes": "员工评价、CEOapproval、薪资水平"
+        }
+      ]
+    },
+    "学术论文": {
+      "description": "学术论文检索、引用分析",
+      "platforms": [
+        {
+          "id": "cnki",
+          "name": "CNKI知网",
+          "url": "https://kns.cnki.net/kns8s/defaultresult/index?classid=YSTT4HG0&kw={QUERY}&korder=ASC",
+          "search_depth": 2,
+          "priority": 1,
+          "notes": "中文论文首选，注意反爬限制",
+          "rate_limit_ms": 3000
+        },
+        {
+          "id": "baidu_xueshu",
+          "name": "百度学术",
+          "url": "https://xueshu.baidu.com/s?wd={QUERY}&tn=SE_baiduxueshu_c1gjeupa",
+          "search_depth": 2,
+          "priority": 2,
+          "notes": "中文论文补充，覆盖知网收录"
+        },
+        {
+          "id": "google_scholar",
+          "name": "Google Scholar",
+          "url": "https://scholar.google.com/scholar?q={QUERY}&start={START}",
+          "search_depth": 2,
+          "priority": 1,
+          "notes": "英文论文首选，引用分析"
+        },
+        {
+          "id": "semantic_scholar",
+          "name": "Semantic Scholar",
+          "url": "https://www.semanticscholar.org/search?q={QUERY}&sort=relevance",
+          "search_depth": 1,
+          "priority": 2,
+          "notes": "AI论文理解，提供论文引用图谱"
+        },
+        {
+          "id": "arxiv",
+          "name": "arXiv",
+          "url": "https://arxiv.org/search/?searchtype=all&query={QUERY}",
+          "search_depth": 1,
+          "priority": 2,
+          "notes": "CS/物理/数学预印本，API友好"
+        },
+        {
+          "id": "pubmed",
+          "name": "PubMed",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/?term={QUERY}",
+          "search_depth": 1,
+          "priority": 3,
+          "notes": "生物医学论文"
+        }
+      ]
+    },
+    "音乐": {
+      "description": "歌曲检索、音乐人信息",
+      "platforms": [
+        {
+          "id": "douban_music",
+          "name": "豆瓣音乐",
+          "url": "https://music.douban.com/subject_search?search_text={QUERY}",
+          "search_depth": 2,
+          "priority": 1,
+          "notes": "中文音乐评价、小众歌手、冷门专辑"
+        },
+        {
+          "id": "music_163",
+          "name": "网易云音乐",
+          "url": "https://music.163.com/#/search/m/?s={QUERY}&type=1",
+          "search_depth": 2,
+          "priority": 1,
+          "notes": "歌词搜索强，评论区有宝藏信息"
+        },
+        {
+          "id": "qqmusic",
+          "name": "QQ音乐",
+          "url": "https://y.qq.com/portal/search.html#page=1&searchid=1&t=song&w={QUERY}",
+          "search_depth": 1,
+          "priority": 2,
+          "notes": "华语音乐版权全"
+        },
+        {
+          "id": "spotify",
+          "name": "Spotify",
+          "url": "https://open.spotify.com/search/{QUERY}",
+          "search_depth": 1,
+          "priority": 3,
+          "notes": "海外音乐、国际歌手"
+        },
+        {
+          "id": "apple_music",
+          "name": "Apple Music",
+          "url": "https://music.apple.com/cn/search?term={QUERY}",
+          "search_depth": 1,
+          "priority": 3,
+          "notes": "Apple生态用户，专辑信息准确"
+        },
+        {
+          "id": "soundcloud",
+          "name": "SoundCloud",
+          "url": "https://soundcloud.com/search?q={QUERY}",
+          "search_depth": 1,
+          "priority": 4,
+          "notes": "独立音乐人、未正式发行曲目"
+        },
+        {
+          "id": "kugou",
+          "name": "酷狗音乐",
+          "url": "https://www.kugou.com/yy/html/search.html#searchKey={QUERY}",
+          "search_depth": 1,
+          "priority": 4,
+          "notes": "华南地区音乐资源"
+        }
+      ]
+    },
+    "影视": {
+      "description": "电影、剧集、综艺深度信息",
+      "platforms": [
+        {
+          "id": "douban_movie",
+          "name": "豆瓣电影",
+          "url": "https://movie.douban.com/subject_search?search_text={QUERY}",
+          "search_depth": 2,
+          "priority": 1,
+          "notes": "评分、评论、冷门影评"
+        },
+        {
+          "id": "maoyan",
+          "name": "猫眼",
+          "url": "https://www.maoyan.com/search?kw={QUERY}",
+          "search_depth": 1,
+          "priority": 2,
+          "notes": "票房数据、排片信息"
+        },
+        {
+          "id": "imdb",
+          "name": "IMDb",
+          "url": "https://www.imdb.com/find?q={QUERY}",
+          "search_depth": 2,
+          "priority": 2,
+          "notes": "英文电影信息、幕后花絮"
+        },
+        {
+          "id": "letterboxd",
+          "name": "Letterboxd",
+          "url": "https://letterboxd.com/search/{QUERY}/",
+          "search_depth": 1,
+          "priority": 3,
+          "notes": "影评社区、小众电影讨论"
+        },
+        {
+          "id": "douban_tv",
+          "name": "豆瓣剧集",
+          "url": "https://www.douban.com/search?cat=1002&q={QUERY}",
+          "search_depth": 2,
+          "priority": 2,
+          "notes": "电视剧、综艺、小众剧集"
+        }
+      ]
+    },
+    "技术": {
+      "description": "开源项目、技术问题",
+      "platforms": [
+        {
+          "id": "github",
+          "name": "GitHub",
+          "url": "https://github.com/search?q={QUERY}&type=repositories",
+          "search_depth": 2,
+          "priority": 1,
+          "notes": "代码仓库、贡献者、issue"
+        },
+        {
+          "id": "stackoverflow",
+          "name": "Stack Overflow",
+          "url": "https://stackoverflow.com/search?q={QUERY}",
+          "search_depth": 1,
+          "priority": 1,
+          "notes": "技术问答、Accepted Answer"
+        },
+        {
+          "id": "huggingface",
+          "name": "HuggingFace",
+          "url": "https://huggingface.co/models?search={QUERY}",
+          "search_depth": 1,
+          "priority": 2,
+          "notes": "AI模型、Dataset、Paper"
+        }
+      ]
+    },
+    "新闻": {
+      "description": "新闻事件、舆情分析",
+      "platforms": [
+        {
+          "id": "weibo",
+          "name": "微博热搜",
+          "url": "https://s.weibo.com/weibo?q={QUERY}",
+          "search_depth": 2,
+          "priority": 1,
+          "notes": "实时热点、网友评论"
+        },
+        {
+          "id": "zhihu",
+          "name": "知乎",
+          "url": "https://www.zhihu.com/search?type=content&q={QUERY}",
+          "search_depth": 2,
+          "priority": 2,
+          "notes": "深度分析、专业讨论"
+        },
+        {
+          "id": "toutiao",
+          "name": "今日头条",
+          "url": "https://so.toutiao.com/search?keyword={QUERY}",
+          "search_depth": 2,
+          "priority": 3,
+          "notes": "算法推荐内容、新闻聚合"
+        }
+      ]
+    }
+  }
+}

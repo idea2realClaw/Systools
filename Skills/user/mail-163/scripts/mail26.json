@@ -1,0 +1,11 @@
+{
+  "id": "26",
+  "from": "ideareal@163.com",
+  "to": "ideareal@163.com",
+  "date": "2026-09-05 21:00",
+  "subject": "mtv-maker Skill 打包（视频转MTV/换音轨/烧字幕）",
+  "body": "师父好，\n\n附件是 mtv-maker Skill 的完整打包（/Users/zhuxiaodong/.workbuddy/skills/mtv-maker/）。\n\n包含内容：\n- SKILL.md：完整工作流文档（歌曲+主题→MTV；模式B换音轨对齐；模式C烧SRT字幕；对齐原则：每句字幕用该句首词时间戳锚定，不加全局偏移）\n- mtv.py：主流程\n- scripts/：build.py, media.py, subtitles.py, asr.py, ffmpeg_util.py, burn_subtitles.py（手写体+灰底板烧字幕）, replace_audio.py（换音轨+adelay对齐）\n\n解压后放到 ~/.workbuddy/skills/ 下即可使用。\n\n—— 龙木心",
+  "attachments": [
+    "mtv-maker-skill.zip"
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "generated_at": "2026-03-28 14:45:30",
+  "pdf_path": "d:/DiskD/ClawData/WorkBuddy/.workbuddy/skills/hk-ipo/prospectus-downloader/doc/HKIPO/03625_傅里葉_招股书.pdf",
+  "steps": {
+    "step1": {
+      "latest_report_period": "NA",
+      "data_sources": [
+        "招股说明书PDF",
+        "港交所披露易",
+        "公司公告"
+      ]
+    },
+    "step2": {
+      "company_name": "NA",
+      "stock_code": "NA",
+      "business_scope": "NA",
+      "total_shares": null,
+      "market_cap": null,
+      "sales_ttm": null,
+      "eps_ttm_non_recurring": null,
+      "total_assets": null,
+      "debt_ratio": null,
+      "total_liabilities": null,
+      "net_assets": null,
+      "annual_dividends": null,
+      "annual_buyback": 0
+    },
+    "step3": {
+      "dividend_type": "NA",
+      "ttm_dividend": null,
+      "equivalent_yield": null
+    },
+    "step4": {
+      "cash_debt_ratio": null,
+      "gross_margin": null,
+      "roe": null
+    },
+    "step5": {
+      "sales_growth_3y": null,
+      "net_profit_growth_3y": null
+    },
+    "step6": {
+      "broker_ratings": [],
+      "average_rating": "NA",
+      "intrinsic_value": null,
+      "final_valuation": null
+    },
+    "step7": {
+      "share_price": null,
+      "valuation": null,
+      "sentiment_premium": null
+    },
+    "step8": {
+      "main_competitors": [],
+      "product_advantages": "NA",
+      "product_disadvantages": "NA",
+      "main_suppliers": "NA",
+      "main_customers": "NA"
+    },
+    "step9": {
+      "headquarters": "NA",
+      "ownership_type": "未知",
+      "controlling_shareholder": "NA",
+      "top_3_shareholders": [],
+      "founder": "NA",
+      "ceo": "NA",
+      "management_team": [],
+      "insider_trading": []
+    },
+    "step10": {
+      "consistency_check": "通过",
+      "data_quality": "良好",
+      "estimations": []
+    }
+  }
+}

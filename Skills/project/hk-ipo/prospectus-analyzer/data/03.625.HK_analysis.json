@@ -1,0 +1,84 @@
+{
+  "generated_at": "2026-03-28 14:49:34",
+  "pdf_path": "d:/DiskD/ClawData/WorkBuddy/.workbuddy/skills/hk-ipo/prospectus-downloader/doc/HKIPO/03625_傅里葉_招股书.pdf",
+  "steps": {
+    "step1": {
+      "text_length": 532555,
+      "tables_count": 27,
+      "data_sources": [
+        "招股说明书PDF",
+        "港交所披露易",
+        "公司公告"
+      ]
+    },
+    "step2": {
+      "company_name": "於2026年3月27日（星期五）或之前（或各方可能協定",
+      "stock_code": "03.625.HK",
+      "business_scope": "NA",
+      "issuance_price": null,
+      "lot_size": null,
+      "entry_fee": null,
+      "listing_date": "NA",
+      "total_shares": null,
+      "market_cap": null
+    },
+    "step3": {
+      "total_assets": null,
+      "cash_and_equivalents": null,
+      "total_liabilities": null,
+      "net_assets": null,
+      "revenue": null,
+      "gross_profit": null,
+      "net_income": null,
+      "revenue_growth": null,
+      "profit_growth": null
+    },
+    "step4": {
+      "cash_debt_ratio": null,
+      "debt_ratio": null,
+      "gross_margin": null,
+      "net_margin": null,
+      "roe": null
+    },
+    "step5": {
+      "sales_growth_3y": null,
+      "net_profit_growth_3y": null
+    },
+    "step6": {
+      "industry": "概覽 . . . . . . . . . . . . . . . . . . . . . . . .",
+      "main_competitors": [],
+      "market_position": "NA",
+      "competitive_advantages": []
+    },
+    "step7": {
+      "headquarters": "及總部 中國（上海）自由貿易試驗區",
+      "ownership_type": "NA",
+      "founder": "、執行董事、副總裁、算",
+      "chairman": "、執行董事、總",
+      "ceo": "，並持有廈門和永投資管理有限公司20%股",
+      "top_shareholders": []
+    },
+    "step8": {
+      "dividend_type": "NA",
+      "ttm_dividend": null,
+      "equivalent_yield": null,
+      "note": "新股通常无历史分红数据"
+    },
+    "step9": {
+      "market_cap": null,
+      "pe_ratio": null,
+      "pb_ratio": null,
+      "industry_pe": null,
+      "note": "需要结合发行价和财务数据计算"
+    },
+    "step10": {
+      "consistency_check": "通过",
+      "data_quality": "部分数据缺失",
+      "missing_data": [
+        "营业收入",
+        "净利润"
+      ],
+      "estimations": []
+    }
+  }
+}

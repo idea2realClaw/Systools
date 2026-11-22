@@ -1,0 +1,80 @@
+{
+  "generated_at": "2026-03-28 14:54:01",
+  "pdf_path": "d:/DiskD/ClawData/WorkBuddy/.workbuddy/skills/hk-ipo/prospectus-downloader/doc/HKIPO/00664_銅師傅_招股书.pdf",
+  "steps": {
+    "step1": {
+      "company_name_cn": "杭州銅師傅文創",
+      "company_name_en": "HANGZHOU TONGSHIFU CULTURAL AND CREATIVE",
+      "stock_code": "00.664",
+      "issuance_price_low": null,
+      "issuance_price_high": 68.0,
+      "issuance_price_range": "68.00 港元",
+      "face_value": 1.0,
+      "lot_size": null,
+      "shares_offered": null,
+      "listing_date": "2026-03-27",
+      "ipo_start": null,
+      "ipo_end": "2026-03-27"
+    },
+    "step2": {
+      "total_assets": null,
+      "cash_and_equivalents": null,
+      "total_liabilities": null,
+      "net_assets": null,
+      "revenue": null,
+      "gross_profit": null,
+      "net_income": null,
+      "revenue_growth": null,
+      "profit_growth": null
+    },
+    "step3": {
+      "cash_debt_ratio": null,
+      "debt_ratio": null,
+      "gross_margin": null,
+      "net_margin": null,
+      "roe": null
+    },
+    "step4": {
+      "industry": "為根據風水設計的銅手工藝品。",
+      "business_description": "NA",
+      "main_products": [],
+      "main_customers": [],
+      "main_suppliers": [],
+      "main_competitors": []
+    },
+    "step5": {
+      "market_position": "NA",
+      "main_competitors": [],
+      "competitive_advantages": [],
+      "market_share": "NA"
+    },
+    "step6": {
+      "headquarters": "及總部 中國",
+      "ownership_type": "NA",
+      "founder": "及",
+      "chairman": "）",
+      "ceo": "。有關詳",
+      "top_shareholders": [],
+      "listing_board": "创业板"
+    },
+    "step7": {
+      "market_cap": null,
+      "pe_ratio": null,
+      "pb_ratio": null,
+      "note": "需要结合发行价和财务数据计算"
+    },
+    "step8": {
+      "major_risks": [],
+      "risk_factors": []
+    },
+    "step9": {
+      "consistency_check": "通过",
+      "data_quality": "部分数据缺失",
+      "missing_data": [
+        "营业收入",
+        "净利润"
+      ],
+      "estimations": []
+    }
+  }
+}

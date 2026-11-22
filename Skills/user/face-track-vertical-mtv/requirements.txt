@@ -1,0 +1,6 @@
+numpy>=1.24
+opencv-python>=4.8
+scipy>=1.10
+matplotlib>=3.6
+# 可选：原版 face_x_pan.py 的 YOLOv8 人体回退；本 skill 标准链不依赖它
+# ultralytics>=8.0

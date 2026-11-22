@@ -1,0 +1,55 @@
+{
+  "fetch_time": "2026-03-28 17:01:44",
+  "source": "VBKR (https://www.vbkr.com/ipo)",
+  "count": 6,
+  "ipo_list": [
+    {
+      "stock_code": "02526.HK",
+      "company_name": "德適－Ｂ",
+      "issuance_price": "--",
+      "margin": "95.60-112.50",
+      "status": "进行中",
+      "detail_url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0320/2026032000026_c.pdf"
+    },
+    {
+      "stock_code": "02726.HK",
+      "company_name": "瀚天天成",
+      "issuance_price": "--",
+      "margin": "76.26-76.26",
+      "status": "进行中",
+      "detail_url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0320/2026032000030_c.pdf"
+    },
+    {
+      "stock_code": "06636.HK",
+      "company_name": "極視角",
+      "issuance_price": "--",
+      "margin": "40.00-40.00",
+      "status": "进行中",
+      "detail_url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0320/2026032000098_c.pdf"
+    },
+    {
+      "stock_code": "01021.HK",
+      "company_name": "華沿機器人",
+      "issuance_price": "--",
+      "margin": "17.00-17.00",
+      "status": "进行中",
+      "detail_url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0320/2026032000036_c.pdf"
+    },
+    {
+      "stock_code": "00664.HK",
+      "company_name": "銅師傅",
+      "issuance_price": "--",
+      "margin": "60.00-68.00",
+      "status": "进行中",
+      "detail_url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0323/2026032300038_c.pdf"
+    },
+    {
+      "stock_code": "03625.HK",
+      "company_name": "傅里葉",
+      "issuance_price": "--",
+      "margin": "40.00-50.00",
+      "status": "进行中",
+      "detail_url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0323/2026032300024_c.pdf"
+    }
+  ]
+}

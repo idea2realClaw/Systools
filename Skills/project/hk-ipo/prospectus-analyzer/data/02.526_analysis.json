@@ -1,0 +1,84 @@
+{
+  "generated_at": "2026-03-28 15:04:38",
+  "pdf_path": "../prospectus-downloader/doc/2026Week12/02526_德適-Ｂ_招股书.pdf",
+  "steps": {
+    "step1": {
+      "company_name_cn": "NA",
+      "company_name_en": "Hangzhou Diagens Biotechnology Co., Ltd.",
+      "stock_code": "02.526",
+      "issuance_price_low": null,
+      "issuance_price_high": 112.5,
+      "issuance_price_range": "112.5 港元",
+      "face_value": 1.0,
+      "lot_size": null,
+      "shares_offered": null,
+      "listing_date": "2026-03-26",
+      "ipo_start": null,
+      "ipo_end": "2026-03-26"
+    },
+    "step2": {
+      "total_assets": null,
+      "cash_and_equivalents": null,
+      "total_liabilities": null,
+      "net_assets": null,
+      "revenue": null,
+      "gross_profit": null,
+      "net_income": null,
+      "revenue_growth": null,
+      "profit_growth": null
+    },
+    "step3": {
+      "cash_debt_ratio": null,
+      "debt_ratio": null,
+      "gross_margin": null,
+      "net_margin": null,
+      "roe": null
+    },
+    "step4": {
+      "industry": "，包括但不限於本公司業務的增長及擴張",
+      "business_description": "NA",
+      "main_products": [],
+      "main_customers": [],
+      "main_suppliers": [],
+      "main_competitors": []
+    },
+    "step5": {
+      "market_position": "NA",
+      "main_competitors": [],
+      "competitive_advantages": [],
+      "market_share": "NA"
+    },
+    "step6": {
+      "headquarters": "、總部及中國主要營業地點 中國",
+      "ownership_type": "NA",
+      "founder": "、董事長、首席執行官兼研發團隊負責人宋寧",
+      "chairman": "）",
+      "ceo": "宋博士創立。",
+      "top_shareholders": [],
+      "listing_board": "主板"
+    },
+    "step7": {
+      "market_cap": null,
+      "pe_ratio": null,
+      "pb_ratio": null,
+      "note": "需要结合发行价和财务数据计算"
+    },
+    "step8": {
+      "major_risks": [
+        ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ",
+        ". . . . . 35"
+      ],
+      "risk_factors": []
+    },
+    "step9": {
+      "consistency_check": "通过",
+      "data_quality": "部分数据缺失",
+      "missing_data": [
+        "公司名称",
+        "营业收入",
+        "净利润"
+      ],
+      "estimations": []
+    }
+  }
+}

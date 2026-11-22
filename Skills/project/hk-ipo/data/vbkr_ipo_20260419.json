@@ -1,0 +1,33 @@
+{
+  "fetch_time": "2026-04-19 17:00:00",
+  "source": "VBKR (https://www.vbkr.com/ipo/hk/v2/ipo-hk-index)",
+  "count": 2,
+  "ipo_list": [
+    {
+      "stock_code": "03296.HK",
+      "company_name": "华勤技术",
+      "issuance_price": "77.70",
+      "lot_size": 100,
+      "lot_cost": 7848.36,
+      "margin_ratio": 129.33,
+      "status": "可认购",
+      "announce_date": "2026-04-15",
+      "listing_date": "2026-04-23",
+      "cornerstone_ratio": "49.93%",
+      "cornerstone_count": 18
+    },
+    {
+      "stock_code": "02476.HK",
+      "company_name": "胜宏科技",
+      "issuance_price": "209.88",
+      "lot_size": 100,
+      "lot_cost": 21199.67,
+      "margin_ratio": 302.99,
+      "status": "待上市",
+      "announce_date": "2026-04-13",
+      "listing_date": "2026-04-21",
+      "cornerstone_ratio": "~50%+",
+      "cornerstone_count": 37
+    }
+  ]
+}

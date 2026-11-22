@@ -1,0 +1,38 @@
+{
+  "generated_at": "2026-03-28 15:23:15",
+  "pdf_path": "../prospectus-downloader/doc/2026Week12/03625_傅里葉_招股书.pdf",
+  "broker_valuation": {
+    "low": 45.0,
+    "high": 55.0
+  },
+  "steps": {
+    "step1": {
+      "company_name_cn": "上海傅里葉半導體股份有限公司",
+      "company_name_en": "Shanghai\nFourSemi\nSemiconductor\nCo.,\nLtd.\nShanghai FourSemi Semiconductor Co., Lt",
+      "stock_code": "03.625",
+      "issuance_price_low": null,
+      "issuance_price_high": null,
+      "issuance_price_final": null,
+      "issuance_price_range": "NA",
+      "face_value": null,
+      "lot_size": null,
+      "shares_offered": null,
+      "listing_date": null,
+      "ipo_start": null,
+      "ipo_end": null
+    },
+    "valuation": {
+      "issuance_price": null,
+      "broker_valuation": {
+        "low": 45.0,
+        "high": 55.0
+      },
+      "intrinsic_valuation": 50.0,
+      "sentiment_value": null,
+      "valuation_method": "券商估值",
+      "notes": [
+        "使用券商估值: 45.00 - 55.00 港元"
+      ]
+    }
+  }
+}

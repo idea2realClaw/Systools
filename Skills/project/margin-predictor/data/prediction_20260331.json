@@ -1,0 +1,72 @@
+{
+  "generated_at": "2026-03-31 06:50:37",
+  "count": 6,
+  "predictions": [
+    {
+      "code": "02526.HK",
+      "name": "德适－B",
+      "current_ratio": 708.73,
+      "days_left": 0,
+      "predicted_final": 708.73,
+      "confidence": "high",
+      "trend": "已截止（实际数据）",
+      "bonus_score": 16,
+      "bonus_reason": "预测500-999倍→+16分（预计热门）"
+    },
+    {
+      "code": "02726.HK",
+      "name": "瀚天天成",
+      "current_ratio": 31.25,
+      "days_left": 0,
+      "predicted_final": 31.25,
+      "confidence": "high",
+      "trend": "已截止（实际数据）",
+      "bonus_score": 6,
+      "bonus_reason": "预测15-99倍→+6分（预计一般）"
+    },
+    {
+      "code": "06636.HK",
+      "name": "极视角",
+      "current_ratio": 3359.43,
+      "days_left": 0,
+      "predicted_final": 3359.43,
+      "confidence": "high",
+      "trend": "已截止（实际数据）",
+      "bonus_score": 20,
+      "bonus_reason": "预测≥1000倍→+20分（预计爆款）"
+    },
+    {
+      "code": "01021.HK",
+      "name": "华沿机器人",
+      "current_ratio": 4097.16,
+      "days_left": 0,
+      "predicted_final": 4097.16,
+      "confidence": "high",
+      "trend": "已截止（实际数据）",
+      "bonus_score": 20,
+      "bonus_reason": "预测≥1000倍→+20分（预计爆款）"
+    },
+    {
+      "code": "00664.HK",
+      "name": "铜师傅",
+      "current_ratio": 46.14,
+      "days_left": 0,
+      "predicted_final": 46.14,
+      "confidence": "high",
+      "trend": "已截止（实际数据）",
+      "bonus_score": 6,
+      "bonus_reason": "预测15-99倍→+6分（预计一般）"
+    },
+    {
+      "code": "03625.HK",
+      "name": "傅里叶",
+      "current_ratio": 1739.52,
+      "days_left": 0,
+      "predicted_final": 1739.52,
+      "confidence": "high",
+      "trend": "已截止（实际数据）",
+      "bonus_score": 20,
+      "bonus_reason": "预测≥1000倍→+20分（预计爆款）"
+    }
+  ]
+}

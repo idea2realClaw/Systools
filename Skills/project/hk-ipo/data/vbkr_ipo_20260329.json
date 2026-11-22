@@ -1,0 +1,73 @@
+{
+  "fetch_time": "2026-03-29 22:30:00",
+  "source": "VBKR (https://www.vbkr.com/ipo/hk/v2/ipo-hk-index)",
+  "count": 6,
+  "ipo_list": [
+    {
+      "stock_code": "02526.HK",
+      "company_name": "德适－B",
+      "issuance_price": "95.60-112.50",
+      "lot_size": 50,
+      "lot_cost": 5681.73,
+      "margin_ratio": 708.73,
+      "status": "待上市",
+      "announce_date": "2026-03-26",
+      "listing_date": "2026-03-30"
+    },
+    {
+      "stock_code": "02726.HK",
+      "company_name": "瀚天天成",
+      "issuance_price": "76.26-76.26",
+      "lot_size": 50,
+      "lot_cost": 3851.46,
+      "margin_ratio": 31.25,
+      "status": "待上市",
+      "announce_date": "2026-03-26",
+      "listing_date": "2026-03-30"
+    },
+    {
+      "stock_code": "06636.HK",
+      "company_name": "极视角",
+      "issuance_price": "40.00-40.00",
+      "lot_size": 50,
+      "lot_cost": 2020.16,
+      "margin_ratio": 3359.43,
+      "status": "待上市",
+      "announce_date": "2026-03-26",
+      "listing_date": "2026-03-30"
+    },
+    {
+      "stock_code": "01021.HK",
+      "company_name": "华沿机器人",
+      "issuance_price": "17.00-17.00",
+      "lot_size": 200,
+      "lot_cost": 3434.29,
+      "margin_ratio": 4097.16,
+      "status": "待上市",
+      "announce_date": "2026-03-26",
+      "listing_date": "2026-03-30"
+    },
+    {
+      "stock_code": "00664.HK",
+      "company_name": "铜师傅",
+      "issuance_price": "60.00-68.00",
+      "lot_size": 100,
+      "lot_cost": 6868.57,
+      "margin_ratio": 46.14,
+      "status": "待上市",
+      "announce_date": "2026-03-27",
+      "listing_date": "2026-03-31"
+    },
+    {
+      "stock_code": "03625.HK",
+      "company_name": "傅里叶",
+      "issuance_price": "40.00-50.00",
+      "lot_size": 100,
+      "lot_cost": 5050.43,
+      "margin_ratio": 1739.52,
+      "status": "待上市",
+      "announce_date": "2026-03-27",
+      "listing_date": "2026-03-31"
+    }
+  ]
+}

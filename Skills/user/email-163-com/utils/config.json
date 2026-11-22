@@ -1,0 +1,19 @@
+{
+  "email": "s17640409301@163.com",
+  "password": "RFp6RRYSA56mVpNG",
+  "imap_server": "imap.163.com",
+  "imap_port": 993,
+  "smtp_server": "smtp.163.com",
+  "smtp_port": 465,
+  "imap_id": {
+    "name": "OpenClaw",
+    "version": "1.0.0",
+    "vendor": "email-163-com",
+    "support_email": "s17640409301@163.com"
+  },
+  "defaults": {
+    "folder": "INBOX",
+    "count": 5,
+    "output_dir": "~/Downloads"
+  }
+}

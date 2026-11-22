@@ -1,0 +1,79 @@
+{
+  "generated_at": "2026-03-28 12:59:21",
+  "data_source": "https://www.vbkr.com/ipo/hk/v2/ipo-hk-index",
+  "count": 6,
+  "data": [
+    {
+      "code": "02526.HK",
+      "name": "德適－Ｂ",
+      "price_low": 95.6,
+      "price_high": 112.5,
+      "lot_size": 50,
+      "lot_cost": 5681.73,
+      "margin_ratio": 708.73,
+      "ipo_end": "--",
+      "listing_date": "2026-03-30",
+      "margin_status": "ongoing"
+    },
+    {
+      "code": "02726.HK",
+      "name": "瀚天天成",
+      "price_low": 76.26,
+      "price_high": 76.26,
+      "lot_size": 50,
+      "lot_cost": 3851.46,
+      "margin_ratio": 31.25,
+      "ipo_end": "--",
+      "listing_date": "2026-03-30",
+      "margin_status": "ongoing"
+    },
+    {
+      "code": "06636.HK",
+      "name": "極視角",
+      "price_low": 40.0,
+      "price_high": 40.0,
+      "lot_size": 50,
+      "lot_cost": 2020.16,
+      "margin_ratio": 3359.43,
+      "ipo_end": "--",
+      "listing_date": "2026-03-30",
+      "margin_status": "ongoing"
+    },
+    {
+      "code": "01021.HK",
+      "name": "華沿機器人",
+      "price_low": 17.0,
+      "price_high": 17.0,
+      "lot_size": 200,
+      "lot_cost": 3434.29,
+      "margin_ratio": 4097.16,
+      "ipo_end": "--",
+      "listing_date": "2026-03-30",
+      "margin_status": "ongoing"
+    },
+    {
+      "code": "00664.HK",
+      "name": "銅師傅",
+      "price_low": 60.0,
+      "price_high": 68.0,
+      "lot_size": 100,
+      "lot_cost": 6868.57,
+      "margin_ratio": 46.14,
+      "ipo_end": "--",
+      "listing_date": "2026-03-31",
+      "margin_status": "ongoing"
+    },
+    {
+      "code": "03625.HK",
+      "name": "傅里葉",
+      "price_low": 40.0,
+      "price_high": 50.0,
+      "lot_size": 100,
+      "lot_cost": 5050.43,
+      "margin_ratio": 1739.52,
+      "ipo_end": "--",
+      "listing_date": "2026-03-31",
+      "margin_status": "ongoing"
+    }
+  ]
+}

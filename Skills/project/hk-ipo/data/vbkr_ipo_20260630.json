@@ -1,0 +1,21 @@
+{
+  "fetch_time": "2026-06-30 08:00:00",
+  "source": "VBKR + WebSearch",
+  "today_listings": [
+    {"code": "06915.HK", "name": "江西生物", "margin": 219, "listing_date": "2026-06-30"},
+    {"code": "02697.HK", "name": "真健康医疗-B", "listing_date": "2026-06-30"},
+    {"code": "03952.HK", "name": "来福谐波", "listing_date": "2026-06-30"},
+    {"code": "06715.HK", "name": "鲟龙科技", "listing_date": "2026-06-30"}
+  ],
+  "recent_listings": [
+    {"code": "06658.HK", "name": "溜溜梅", "issue_price": 43.58, "first_day_return": 193.71, "margin": 6586.73, "listing_date": "2026-06-15"},
+    {"code": "06675.HK", "name": "SENASIC琻捷", "issue_price": 18.36, "first_day_return": 127.12, "margin": 5144.97, "listing_date": "2026-06-17"}
+  ],
+  "market_summary": {
+    "h1_2026_ipo_count": 84,
+    "h1_2026_fundraising": "2000亿港元+",
+    "h1_2026_break_rate": "12%",
+    "h1_2026_avg_first_day_return": "61%",
+    "ai_sector_fundraising": "979亿港元(55%)"
+  }
+}

@@ -1,0 +1,1 @@
+[0:a]aformat=channel_layouts=mono,showwaves=s=720x240:mode=cline:rate=30:colors=0xEAF2FF:draw=scale,format=rgba,colorkey=0x000000:0.12:0.12[wv];[wv]split=2[wvSharp][wvGlow];[wvGlow]gblur=sigma=10[glowwave];[1:v]scale=720:1000:flags=lanczos,setsar=1[bg];[bg][glowwave]overlay=x=0:y=350[b1];[b1][wvSharp]overlay=x=0:y=350[b2];[b2]null[outv]

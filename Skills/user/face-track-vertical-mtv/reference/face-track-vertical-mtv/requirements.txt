@@ -1,0 +1,4 @@
+opencv-python>=4.8
+numpy>=1.24
+# 可选：YOLOv8 人体检测回退（不装则自动用 YuNet / Haar 兜底）
+# ultralytics>=8.0

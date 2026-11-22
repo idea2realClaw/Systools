@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>港股打新周报 - 2026年03月28日</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: #0d1117;
+            color: #e6edf3;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container { max-width: 1100px; margin: 0 auto; }
+        
+        /* 顶部标题 */
+        .header {
+            background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 24px 32px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 { font-size: 24px; color: #f0b429; }
+        .header .meta { text-align: right; color: #8b949e; font-size: 14px; }
+        .header .meta .date { font-size: 18px; color: #58a6ff; font-weight: 600; }
+        
+        /* 市场摘要 */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .summary-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+        }
+        .summary-card .label { font-size: 12px; color: #8b949e; margin-bottom: 8px; }
+        .summary-card .value { font-size: 28px; font-weight: 700; }
+        .val-red { color: #f85149; }
+        .val-green { color: #3fb950; }
+        .val-gold { color: #f0b429; }
+        .val-blue { color: #58a6ff; }
+        
+        /* 股票卡片 */
+        .stocks-section { margin-bottom: 24px; }
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #58a6ff;
+            padding: 8px 0;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #21262d;
+        }
+        .stock-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            padding: 20px 24px;
+            margin-bottom: 16px;
+            transition: border-color 0.2s;
+        }
+        .stock-card:hover { border-color: #58a6ff; }
+        .stock-card.rating-ap { border-left: 4px solid #f0b429; }
+        .stock-card.rating-a  { border-left: 4px solid #3fb950; }
+        .stock-card.rating-b  { border-left: 4px solid #58a6ff; }
+        .stock-card.rating-c  { border-left: 4px solid #8b949e; }
+        .stock-card.rating-d  { border-left: 4px solid #f85149; opacity: 0.6; }
+        
+        .stock-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+        .stock-name { font-size: 20px; font-weight: 700; color: #e6edf3; }
+        .stock-code { font-size: 13px; color: #8b949e; margin-top: 2px; }
+        .stock-rating {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .rating-badge {
+            font-size: 18px;
+            font-weight: 800;
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+        .badge-ap { background: rgba(240,180,41,0.2); color: #f0b429; border: 1px solid #f0b429; }
+        .badge-a  { background: rgba(63,185,80,0.2);  color: #3fb950; border: 1px solid #3fb950; }
+        .badge-b  { background: rgba(88,166,255,0.2); color: #58a6ff; border: 1px solid #58a6ff; }
+        .badge-c  { background: rgba(139,148,158,0.2);color: #8b949e; border: 1px solid #8b949e; }
+        .badge-d  { background: rgba(248,81,73,0.2);  color: #f85149; border: 1px solid #f85149; }
+        
+        .stock-metrics {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .metric {
+            background: #0d1117;
+            border-radius: 6px;
+            padding: 10px 12px;
+            text-align: center;
+        }
+        .metric .m-label { font-size: 11px; color: #8b949e; margin-bottom: 4px; }
+        .metric .m-value { font-size: 16px; font-weight: 700; }
+        
+        /* 孖展趋势图 */
+        .margin-chart {
+            background: #0d1117;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 16px;
+        }
+        .chart-title { font-size: 12px; color: #8b949e; margin-bottom: 8px; }
+        .chart-bars { display: flex; align-items: flex-end; gap: 4px; height: 60px; }
+        .chart-bar {
+            flex: 1;
+            background: linear-gradient(to top, #1f6feb, #58a6ff);
+            border-radius: 2px 2px 0 0;
+            position: relative;
+            min-width: 30px;
+        }
+        .chart-bar.predicted { background: linear-gradient(to top, #4c2a9e, #a371f7); opacity: 0.7; }
+        .chart-bar .bar-val {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 11px;
+            white-space: nowrap;
+            color: #e6edf3;
+        }
+        .chart-bar .bar-day {
+            position: absolute;
+            bottom: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 10px;
+            color: #8b949e;
+            white-space: nowrap;
+        }
+        
+        /* 操作建议框 */
+        .action-box {
+            background: rgba(31, 111, 235, 0.08);
+            border: 1px solid rgba(88,166,255,0.3);
+            border-radius: 8px;
+            padding: 14px 18px;
+        }
+        .action-title { font-size: 13px; color: #58a6ff; margin-bottom: 8px; font-weight: 600; }
+        .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .action-item { font-size: 13px; color: #e6edf3; }
+        .action-item .ai-label { color: #8b949e; margin-right: 6px; }
+        .action-item .ai-value { font-weight: 600; }
+        
+        /* 跳过卡片 */
+        .skip-card {
+            background: #0d1117;
+            border: 1px dashed #30363d;
+            border-radius: 8px;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            opacity: 0.5;
+            margin-bottom: 8px;
+        }
+        
+        /* 凯利说明 */
+        .kelly-box {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            padding: 20px 24px;
+            margin-bottom: 24px;
+        }
+        .kelly-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .kelly-item { text-align: center; }
+        .kelly-item .k-label { font-size: 12px; color: #8b949e; margin-bottom: 4px; }
+        .kelly-item .k-value { font-size: 22px; font-weight: 700; color: #a371f7; }
+        
+        /* 免责声明 */
+        .disclaimer {
+            font-size: 11px;
+            color: #484f58;
+            text-align: center;
+            padding: 16px;
+            border-top: 1px solid #21262d;
+            margin-top: 24px;
+        }
+        
+        @media (max-width: 768px) {
+            .summary-grid { grid-template-columns: repeat(2, 1fr); }
+            .stock-metrics { grid-template-columns: repeat(3, 1fr); }
+            .action-grid { grid-template-columns: 1fr; }
+            .kelly-grid { grid-template-columns: 1fr; }
+        }
+    
+        .back-button {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.9);
+            color: #667eea;
+            padding: 12px 24px;
+            border-radius: 25px;
+            text-decoration: none;
+            font-weight: 600;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .back-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+            background: white;
+        }
+
+    </style>
+</head>
+<body>
+    <a href="../hkipo-website/index.html" class="back-button">← 返回主页</a>
+
+
+<div class="container">
+
+    <!-- 头部 -->
+    <div class="header">
+        <div>
+            <h1>🏮 港股打新周报</h1>
+            <div style="color:#8b949e;font-size:14px;margin-top:6px;">基于孖展历史统计 × 凯利公式最优仓位</div>
+        </div>
+        <div class="meta">
+            <div class="date">2026年03月28日</div>
+            <div>分析区间：2026-03-31 ~ 2026-03-31</div>
+            <div>资金设置：100,000港元 + 5倍孖展</div>
+        </div>
+    </div>
+    
+    <!-- 市场摘要 -->
+    <div class="summary-grid">
+        <div class="summary-card">
+            <div class="label">本周新股数量</div>
+            <div class="value val-blue">3</div>
+        </div>
+        <div class="summary-card">
+            <div class="label">建议参与</div>
+            <div class="value val-green">3</div>
+        </div>
+        <div class="summary-card">
+            <div class="label">最高孖展预测</div>
+            <div class="value val-red">1740倍</div>
+        </div>
+        <div class="summary-card">
+            <div class="label">历史胜率(≥500倍)</div>
+            <div class="value val-gold">88-95%</div>
+        </div>
+    </div>
+    
+    <div class="stocks-section"><div class="section-title">✅ 建议参与新股</div>
+<div class="stock-card rating-b">
+    <div class="stock-header">
+        <div>
+            <div class="stock-name">傅里叶</div>
+            <div class="stock-code">03625.HK | 上市：2026-03-31 | 入场费：5,050港元/手</div>
+        </div>
+        <div class="stock-rating">
+            <span style="font-size:20px">⭐⭐⭐</span>
+            <span class="rating-badge badge-b">B</span>
+        </div>
+    </div>
+    
+    <div class="stock-metrics">
+        <div class="metric">
+            <div class="m-label">预测截止孖展</div>
+            <div class="m-value" style="color:#f85149">1740倍</div>
+        </div>
+        <div class="metric">
+            <div class="m-label">综合评分</div>
+            <div class="m-value" style="color:#58a6ff">67分</div>
+        </div>
+        <div class="metric">
+            <div class="m-label">历史胜率</div>
+            <div class="m-value" style="color:#3fb950">92%</div>
+        </div>
+        <div class="metric">
+            <div class="m-label">凯利仓位</div>
+            <div class="m-value" style="color:#a371f7">25.0%</div>
+        </div>
+        <div class="metric">
+            <div class="m-label">建议申购手数</div>
+            <div class="m-value" style="color:#f0b429">28手</div>
+        </div>
+    </div>
+    
+    
+    <div class="margin-chart">
+        <div class="chart-title">📈 孖展趋势（蓝=实际，紫=预测）</div>
+        <div class="chart-bars" style="margin-bottom:24px"><div class="chart-bar" style="height:100%"><span class="bar-val">1740倍</span><span class="bar-day">D1</span></div></div>
+    </div>
+    
+    
+    <div class="action-box">
+        <div class="action-title">💰 操作建议（100,000港元 + 5倍孖展）</div>
+        <div class="action-grid">
+            <div class="action-item"><span class="ai-label">本金投入：</span><span class="ai-value">25,000 港元</span></div>
+            <div class="action-item"><span class="ai-label">总申购资金：</span><span class="ai-value">150,000 港元</span></div>
+            <div class="action-item"><span class="ai-label">建议申购：</span><span class="ai-value">28 手</span></div>
+            <div class="action-item"><span class="ai-label">每手期望收益：</span><span class="ai-value" style="color:#3fb950">+3,121 港元</span></div>
+            <div class="action-item"><span class="ai-label">孖展建议：</span><span class="ai-value">5倍孖展</span></div>
+            <div class="action-item"><span class="ai-label">回拨机制：</span><span class="ai-value">100倍回拨(50%)</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="stock-card rating-b">
+    <div class="stock-header">
+        <div>
+            <div class="stock-name">铜师傅</div>
+            <div class="stock-code">00664.HK | 上市：2026-03-31 | 入场费：6,868港元/手</div>
+        </div>
+        <div class="stock-rating">
+            <span style="font-size:20px">⭐⭐⭐</span>
+            <span class="rating-badge badge-b">B</span>
+        </div>
+    </div>
+    
+    <div class="stock-metrics">
+        <div class="metric">
+            <div class="m-label">预测截止孖展</div>
+            <div class="m-value" style="color:#f85149">46倍</div>
+        </div>
+        <div class="metric">
+            <div class="m-label">综合评分</div>
+            <div class="m-value" style="color:#58a6ff">64分</div>
+        </div>
+        <div class="metric">
+            <div class="m-label">历史胜率</div>
+            <div class="m-value" style="color:#3fb950">70%</div>
+        </div>
+        <div class="metric">
+            <div class="m-label">凯利仓位</div>
+            <div class="m-value" style="color:#a371f7">11.9%</div>
+        </div>
+        <div class="metric">
+            <div class="m-label">建议申购手数</div>
+            <div class="m-value" style="color:#f0b429">9手</div>
+        </div>
+    </div>
+    
+    
+    <div class="margin-chart">
+        <div class="chart-title">📈 孖展趋势（蓝=实际，紫=预测）</div>
+        <div class="chart-bars" style="margin-bottom:24px"><div class="chart-bar" style="height:100%"><span class="bar-val">46倍</span><span class="bar-day">D1</span></div></div>
+    </div>
+    
+    
+    <div class="action-box">
+        <div class="action-title">💰 操作建议（100,000港元 + 5倍孖展）</div>
+        <div class="action-grid">
+            <div class="action-item"><span class="ai-label">本金投入：</span><span class="ai-value">11,900 港元</span></div>
+            <div class="action-item"><span class="ai-label">总申购资金：</span><span class="ai-value">71,400 港元</span></div>
+            <div class="action-item"><span class="ai-label">建议申购：</span><span class="ai-value">9 手</span></div>
+            <div class="action-item"><span class="ai-label">每手期望收益：</span><span class="ai-value" style="color:#3fb950">+145 港元</span></div>
+            <div class="action-item"><span class="ai-label">孖展建议：</span><span class="ai-value">1倍孖展</span></div>
+            <div class="action-item"><span class="ai-label">回拨机制：</span><span class="ai-value">15倍回拨(30%)</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="stock-card rating-b">
+    <div class="stock-header">
+        <div>
+            <div class="stock-name">铜师傅</div>
+            <div class="stock-code">00664.HK | 上市：2026-03-31 | 入场费：6,869港元/手</div>
+        </div>
+        <div class="stock-rating">
+            <span style="font-size:20px">⭐⭐⭐</span>
+            <span class="rating-badge badge-b">B</span>
+        </div>
+    </div>
+    
+    <div class="stock-metrics">
+        <div class="metric">
+            <div class="m-label">预测截止孖展</div>
+            <div class="m-value" style="color:#f85149">46倍</div>
+        </div>
+        <div class="metric">
+            <div class="m-label">综合评分</div>
+            <div class="m-value" style="color:#58a6ff">57分</div>
+        </div>
+        <div class="metric">
+            <div class="m-label">历史胜率</div>
+            <div class="m-value" style="color:#3fb950">70%</div>
+        </div>
+        <div class="metric">
+            <div class="m-label">凯利仓位</div>
+            <div class="m-value" style="color:#a371f7">11.9%</div>
+        </div>
+        <div class="metric">
+            <div class="m-label">建议申购手数</div>
+            <div class="m-value" style="color:#f0b429">9手</div>
+        </div>
+    </div>
+    
+    
+    <div class="margin-chart">
+        <div class="chart-title">📈 孖展趋势（蓝=实际，紫=预测）</div>
+        <div class="chart-bars" style="margin-bottom:24px"><div class="chart-bar" style="height:100%"><span class="bar-val">46倍</span><span class="bar-day">D1</span></div></div>
+    </div>
+    
+    
+    <div class="action-box">
+        <div class="action-title">💰 操作建议（100,000港元 + 5倍孖展）</div>
+        <div class="action-grid">
+            <div class="action-item"><span class="ai-label">本金投入：</span><span class="ai-value">11,900 港元</span></div>
+            <div class="action-item"><span class="ai-label">总申购资金：</span><span class="ai-value">71,400 港元</span></div>
+            <div class="action-item"><span class="ai-label">建议申购：</span><span class="ai-value">9 手</span></div>
+            <div class="action-item"><span class="ai-label">每手期望收益：</span><span class="ai-value" style="color:#3fb950">+145 港元</span></div>
+            <div class="action-item"><span class="ai-label">孖展建议：</span><span class="ai-value">1倍孖展</span></div>
+            <div class="action-item"><span class="ai-label">回拨机制：</span><span class="ai-value">15倍回拨(30%)</span></div>
+        </div>
+    </div>
+</div>
+</div>
+    
+    <!-- 凯利公式说明 -->
+    <div class="kelly-box">
+        <div class="section-title">📐 凯利公式策略说明</div>
+        <div style="font-size:13px;color:#8b949e;margin-bottom:12px;">
+            凯利公式：f* = (p × b - q) / b，实际使用半凯利+单票25%上限保护
+        </div>
+        <div class="kelly-grid">
+            <div class="kelly-item">
+                <div class="k-label">&gt;500倍 孖展档位</div>
+                <div class="k-value">~88%</div>
+                <div style="font-size:12px;color:#8b949e">历史胜率</div>
+            </div>
+            <div class="kelly-item">
+                <div class="k-label">平均首日涨幅</div>
+                <div class="k-value">+35-50%</div>
+                <div style="font-size:12px;color:#8b949e">2025-2026实证</div>
+            </div>
+            <div class="kelly-item">
+                <div class="k-label">破发率</div>
+                <div class="k-value">~12%</div>
+                <div style="font-size:12px;color:#8b949e">500-1000倍档位</div>
+            </div>
+        </div>
+        <div style="margin-top:16px;font-size:12px;color:#484f58;line-height:1.8">
+            数据来源：2025全年114只港股新股统计 × Wind/东方财富Choice数据<br>
+            注意：孖展数据反映融资认购倍数；截止前最后1-2天通常爆发式增长，末日数据最关键
+        </div>
+    </div>
+    
+    <div class="disclaimer">
+        ⚠️ 本报告仅供参考，不构成投资建议。投资有风险，打新需谨慎。<br>
+        数据生成时间：2026-03-28 12:48:52
+    </div>
+</div>
+</body>
+</html>

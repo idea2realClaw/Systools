@@ -1,0 +1,84 @@
+{
+  "generated_at": "2026-03-28 15:05:28",
+  "pdf_path": "../prospectus-downloader/doc/2026Week12/02726_瀚天天成_招股书.pdf",
+  "steps": {
+    "step1": {
+      "company_name_cn": "瀚天天成電子科技",
+      "company_name_en": "Epiworld International Co., Ltd.",
+      "stock_code": "02.726",
+      "issuance_price_low": null,
+      "issuance_price_high": null,
+      "issuance_price_range": "NA",
+      "face_value": 1.0,
+      "lot_size": null,
+      "shares_offered": null,
+      "listing_date": null,
+      "ipo_start": null,
+      "ipo_end": "2026-03-20"
+    },
+    "step2": {
+      "total_assets": null,
+      "cash_and_equivalents": null,
+      "total_liabilities": null,
+      "net_assets": null,
+      "revenue": null,
+      "gross_profit": null,
+      "net_income": null,
+      "revenue_growth": null,
+      "profit_growth": null
+    },
+    "step3": {
+      "cash_debt_ratio": null,
+      "debt_ratio": null,
+      "gross_margin": null,
+      "net_margin": null,
+      "roe": null
+    },
+    "step4": {
+      "industry": "NA",
+      "business_description": "NA",
+      "main_products": [],
+      "main_customers": [],
+      "main_suppliers": [],
+      "main_competitors": []
+    },
+    "step5": {
+      "market_position": "NA",
+      "main_competitors": [],
+      "competitive_advantages": [],
+      "market_share": "NA"
+    },
+    "step6": {
+      "headquarters": "、總部及 中國",
+      "ownership_type": "NA",
+      "founder": "趙建輝博士是著名科學家，專注於碳化硅技術",
+      "chairman": "）",
+      "ceo": "助理兼副",
+      "top_shareholders": [],
+      "listing_board": "主板"
+    },
+    "step7": {
+      "market_cap": null,
+      "pe_ratio": null,
+      "pb_ratio": null,
+      "note": "需要结合发行价和财务数据计算"
+    },
+    "step8": {
+      "major_risks": [
+        ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ",
+        ". . . . . 44"
+      ],
+      "risk_factors": []
+    },
+    "step9": {
+      "consistency_check": "通过",
+      "data_quality": "部分数据缺失",
+      "missing_data": [
+        "发行价",
+        "营业收入",
+        "净利润"
+      ],
+      "estimations": []
+    }
+  }
+}

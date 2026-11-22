@@ -1,0 +1,85 @@
+{
+  "generated_at": "2026-03-28 15:06:02",
+  "pdf_path": "../prospectus-downloader/doc/2026Week12/06636_極視角_招股书.pdf",
+  "steps": {
+    "step1": {
+      "company_name_cn": "NA",
+      "company_name_en": "Shandong Extreme Vision Technology Co., Ltd.",
+      "stock_code": "06.636",
+      "issuance_price_low": null,
+      "issuance_price_high": null,
+      "issuance_price_range": "NA",
+      "face_value": 1.0,
+      "lot_size": null,
+      "shares_offered": null,
+      "listing_date": null,
+      "ipo_start": null,
+      "ipo_end": "2026-03-20"
+    },
+    "step2": {
+      "total_assets": null,
+      "cash_and_equivalents": null,
+      "total_liabilities": null,
+      "net_assets": null,
+      "revenue": null,
+      "gross_profit": null,
+      "net_income": null,
+      "revenue_growth": null,
+      "profit_growth": null
+    },
+    "step3": {
+      "cash_debt_ratio": null,
+      "debt_ratio": null,
+      "gross_margin": null,
+      "net_margin": null,
+      "roe": null
+    },
+    "step4": {
+      "industry": "活動在中國內地開展，或其主要營業地點位於中國內地，或負",
+      "business_description": "NA",
+      "main_products": [],
+      "main_customers": [],
+      "main_suppliers": [],
+      "main_competitors": []
+    },
+    "step5": {
+      "market_position": "NA",
+      "main_competitors": [],
+      "competitive_advantages": [],
+      "market_share": "NA"
+    },
+    "step6": {
+      "headquarters": "、公司總部及 香港",
+      "ownership_type": "NA",
+      "founder": "陳先生及羅女士作為校友於大學相識。憑藉陳",
+      "chairman": "兼執行董事陳先生曾作為被告被捲",
+      "ceo": "及單一最大股",
+      "top_shareholders": [],
+      "listing_board": "18C特专科技"
+    },
+    "step7": {
+      "market_cap": null,
+      "pe_ratio": null,
+      "pb_ratio": null,
+      "note": "需要结合发行价和财务数据计算"
+    },
+    "step8": {
+      "major_risks": [
+        ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ",
+        ". . . . . . . . . . . . . . . . . . . 29"
+      ],
+      "risk_factors": []
+    },
+    "step9": {
+      "consistency_check": "通过",
+      "data_quality": "部分数据缺失",
+      "missing_data": [
+        "公司名称",
+        "发行价",
+        "营业收入",
+        "净利润"
+      ],
+      "estimations": []
+    }
+  }
+}
