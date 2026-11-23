@@ -34,7 +34,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $PoolName = "$SiteName-pool"
 $TsExe = 'C:\Program Files\Tailscale\tailscale.exe'
-$SiteUrl = "http://localhost:$Port"
+# Use the IPv4 literal, NOT "localhost": on this host localhost resolves to ::1
+# first, and the site is bound to 127.0.0.1, which made Funnel/status probes 400.
+$SiteUrl = "http://127.0.0.1:$Port"
 $FunnelUrl = "https://weworkwos.tailf2b74d.ts.net$FunnelPath"
 
 function Say($msg) { Write-Host "[zju88] $msg" }
@@ -201,6 +203,26 @@ function Ensure-Site {
   Say 'site configured: parent paths on, index.asp default doc, detailed ASP errors'
 }
 
+function Ensure-BbsDatabasePath {
+  # The 2009 forum hardcoded its old host path, e.g.
+  #   StrDB = " E:\webhost\idea2real\wwwroot\bbs\access\idea2real_bbs_taiji.mdb"
+  # which yields "not a valid path" after extraction to a new drive. Rewrite any
+  # StrDB assignment ending in .mdb to a dynamic Server.MapPath. Idempotent.
+  $dbInc = Join-Path $PhysicalPath 'bbs\inc\db_inc.asp'
+  if (-not (Test-Path $dbInc)) { Say 'bbs db_inc.asp not found; skipping db path fix'; return }
+  $bytes = [System.IO.File]::ReadAllBytes($dbInc)
+  $enc = [System.Text.Encoding]::GetEncoding(936)  # GB2312 / GBK
+  $text = $enc.GetString($bytes)
+  $re = [regex]::new('(?im)^(\s*StrDB\s*=\s*)"[^"]*\.mdb"')
+  $new = $re.Replace($text, '$1Server.MapPath("/bbs/access/idea2real_bbs_taiji.mdb")')
+  if ($new -ne $text) {
+    [System.IO.File]::WriteAllBytes($dbInc, $enc.GetBytes($new))
+    Say 'bbs database path rewritten to dynamic Server.MapPath'
+  } else {
+    Say 'bbs database path already dynamic'
+  }
+}
+
 function Ensure-Permissions {
   if (-not (Test-Path $PhysicalPath)) { Fail "site root missing: $PhysicalPath" }
   Say 'granting IIS identities Modify on site root (forum writes .mdb / upload dirs)'
@@ -276,6 +298,7 @@ Say "IIS site $SiteName @ 127.0.0.1:$Port ; public $FunnelUrl"
 Ensure-Iis
 Ensure-AppPool
 Ensure-Site
+Ensure-BbsDatabasePath
 Ensure-Permissions
 $p = Get-AspProviderState
 if (-not $p.Jet32 -and -not $p.Ace32) {
