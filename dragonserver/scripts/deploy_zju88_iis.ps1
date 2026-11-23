@@ -144,6 +144,36 @@ function Ensure-AppPool {
   Say 'pool configured: 32-bit = true, pipeline = Classic, managed code = none'
 }
 
+function Unlock-IisSections {
+  # Classic ASP config sections are locked by default (overrideModeDefault="Deny").
+  # Site-level Set-WebConfigurationProperty throws FileLoadException unless the
+  # sections are unlocked at server level first. appcmd unlock is idempotent.
+  $appcmd = Join-Path $env:SystemRoot 'System32\inetsrv\appcmd.exe'
+  if (-not (Test-Path $appcmd)) {
+    Warn 'appcmd.exe not found; cannot unlock ASP config sections (site-level ASP settings may fail)'
+    return
+  }
+  foreach ($sec in @('system.webServer/asp', 'system.webServer/defaultDocument')) {
+    $out = & $appcmd unlock config "-section:$sec" 2>&1
+    if ($LASTEXITCODE -ne 0) {
+      Warn "unlock $sec failed (exit $LASTEXITCODE): $out"
+    } else {
+      Say "unlocked config section: $sec"
+    }
+  }
+}
+
+function Set-SiteConfig {
+  param([string]$Filter, [string]$Name, $Value, [switch]$Add)
+  try {
+    $p = @{ pspath = "IIS:\Sites\$SiteName"; filter = $Filter; name = $Name; value = $Value; ErrorAction = 'Stop' }
+    if ($Add) { Add-WebConfigurationProperty @p | Out-Null }
+    else { Set-WebConfigurationProperty @p | Out-Null }
+  } catch {
+    Warn "could not configure [$Filter / $Name = $Value]: $($_.Exception.Message)"
+  }
+}
+
 function Ensure-Site {
   Ensure-WebAdmin
   if (-not (Test-Path $PhysicalPath)) { Fail "site root missing: $PhysicalPath" }
@@ -156,22 +186,18 @@ function Ensure-Site {
     Set-ItemProperty "IIS:\Sites\$SiteName" -Name physicalPath -Value $PhysicalPath
     Set-ItemProperty "IIS:\Sites\$SiteName" -Name applicationPool -Value $PoolName
   }
+  # unlock the ASP / defaultDocument sections so site-level overrides are allowed
+  Unlock-IisSections
   # classic ASP: enable parent paths (many #include ../ and Server.MapPath(".."))
-  Set-WebConfigurationProperty -pspath "IIS:\Sites\$SiteName" `
-    -filter 'system.webServer/asp' -Name 'enableParentPaths' -Value $true -ErrorAction SilentlyContinue
+  Set-SiteConfig -Filter 'system.webServer/asp' -Name 'enableParentPaths' -Value $true
   # send detailed ASP errors to browser while validating the 20-year-old code
-  Set-WebConfigurationProperty -pspath "IIS:\Sites\$SiteName" `
-    -filter 'system.webServer/asp/errors' -Name 'errorMode' -Value 'Detailed' -ErrorAction SilentlyContinue
+  Set-SiteConfig -Filter 'system.webServer/asp/errors' -Name 'errorMode' -Value 'Detailed'
   # legacy site declares charset=gb2312 (code page 936); tell classic ASP so
   # Response.Write of Chinese text is not mojibake under the default UTF-8.
-  Set-WebConfigurationProperty -pspath "IIS:\Sites\$SiteName" `
-    -filter 'system.webServer/asp' -Name 'codePage' -Value 936 -ErrorAction SilentlyContinue
-  Set-WebConfigurationProperty -pspath "IIS:\Sites\$SiteName" `
-    -filter 'system.webServer/asp' -Name 'charset' -Value 'gb2312' -ErrorAction SilentlyContinue
+  Set-SiteConfig -Filter 'system.webServer/asp' -Name 'codePage' -Value 936
+  Set-SiteConfig -Filter 'system.webServer/asp' -Name 'charset' -Value 'gb2312'
   # default document index.asp first
-  Add-WebConfigurationProperty -pspath "IIS:\Sites\$SiteName" `
-    -filter 'system.webServer/defaultDocument/files' -Name '.' `
-    -Value @{ value = 'index.asp' } -ErrorAction SilentlyContinue
+  Set-SiteConfig -Filter 'system.webServer/defaultDocument/files' -Name '.' -Value @{ value = 'index.asp' } -Add
   Say 'site configured: parent paths on, index.asp default doc, detailed ASP errors'
 }
 
