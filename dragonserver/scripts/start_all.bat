@@ -45,6 +45,13 @@ echo  [*] Exposing legacy /webmgr ...
 if %ERRORLEVEL% equ 0 (echo OK: legacy mount ready) else (echo WARN: /webmgr Funnel mount failed)
 
 echo.
+REM Expose FTP file browser via Funnel /ftpweb/ -- read-only HTTP browse/download of D:\DragonServer\ftp.
+REM (Funnel does not forward FTP port 21; browsers no longer support ftp:// scheme.)
+echo  [*] Exposing FTP browser via Funnel /ftpweb/ ...
+"%TS_PATH%" funnel --bg --set-path=/ftpweb/ http://127.0.0.1:8086 2>nul
+if %ERRORLEVEL% equ 0 (echo OK: public at https://weworkwos.tailf2b74d.ts.net/ftpweb/) else (echo WARN: /ftpweb/ Funnel mount failed)
+
+echo.
 REM Expose BBS via Funnel /bbs/ -- target keeps the /bbs prefix.
 echo  [*] Exposing BBS via Funnel /bbs/ ...
 "%TS_PATH%" funnel --bg --set-path=/bbs/ http://localhost:3002/bbs 2>nul
@@ -56,7 +63,8 @@ echo  Monitor(Pub): https://weworkwos.tailf2b74d.ts.net/webui/
 echo  Hub:          http://localhost:3001
 echo  BBS:          http://localhost:3002/bbs/
 echo  BBS(Pub):     https://weworkwos.tailf2b74d.ts.net/bbs/
-echo  FTP:          ftp://localhost:21
+echo  FTP:          ftp://localhost:21  (LAN/Tailscale clients only)
+echo  FTP browse:   https://weworkwos.tailf2b74d.ts.net/ftpweb/  (HTTP, browser)
 echo  Broadcast:    http://localhost:%WEB_PORT%/
 echo  Boot log:     %DRAGON_TMP%\dragonserver_boot.log
 echo.

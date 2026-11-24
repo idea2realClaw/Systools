@@ -98,12 +98,12 @@ function renderFtp(data) {
   const box = document.getElementById("ftp-files");
   const addr = card.querySelector(".addr");
   const link = document.getElementById("ftp-link");
-  const url = data.url || "ftp://weworkwos.tailf2b74d.ts.net:21";
+  const url = data.url || "https://weworkwos.tailf2b74d.ts.net/ftpweb/";
   if (addr) addr.textContent = url;
   if (link) link.href = url;
 
   if (data.status === "up") {
-    setSummary(card, `根目录共 ${data.count} 项 · 匿名只读`);
+    setSummary(card, `点「打开」在浏览器浏览下载 · FTP 客户端用 ftp://100.86.236.50:21`);
     box.innerHTML = (data.files || []).map(f => {
       const isDir = f.endsWith("/");
       const icon = isDir ? "📂" : "📄";

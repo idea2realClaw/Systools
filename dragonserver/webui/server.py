@@ -49,8 +49,11 @@ BROADCAST_AUTH = ("zxd", "123456")
 # Hub 经 Tailscale Funnel 暴露：--set-path /hub/ -> localhost:3001
 HUB_PUBLIC_URL = "https://weworkwos.tailf2b74d.ts.net/hub/"
 BBS_PUBLIC_URL = "https://weworkwos.tailf2b74d.ts.net/bbs/"
-# FTP 端口 21 不被 Funnel 转发，仅能经 Tailscale 内网域名访问（师兄弟均在 Tailscale 内网）
-FTP_PUBLIC_URL = "ftp://weworkwos.tailf2b74d.ts.net:21"
+# FTP 端口 21 不被 Funnel 转发，且现代浏览器已不支持 ftp:// 协议。
+# 改用只读 HTTP 文件浏览服务（ftp_http_server.py, 端口 8086）经 Funnel /ftpweb/ 暴露，
+# 浏览器可直接浏览下载 D:\DragonServer\ftp 的真实内容。
+FTP_PUBLIC_URL = "https://weworkwos.tailf2b74d.ts.net/ftpweb/"
+FTP_LAN_URL = "ftp://100.86.236.50:21"  # Tailscale 内网，供 FTP 客户端使用
 
 # 本地广播镜像（broadcast/server.py）实际监听端口记录
 WEB_PORT_FILE = TMP_DIR / "web.port"
