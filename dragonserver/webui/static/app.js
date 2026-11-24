@@ -102,7 +102,7 @@ function renderZju88(data) {
   const url = data.url || "https://weworkwos.tailf2b74d.ts.net/zju88/";
   if (addr) addr.textContent = url;
   if (link) link.href = url;
-  if (bbsLink) bbsLink.href = url.replace(/\/?$/, "/") + "bbs/";
+  if (bbsLink) bbsLink.href = url.replace(/\/?$/, "/") + "bbs/index.asp";
   if (data.status === "up") {
     setSummary(card, "老站与公网入口均在线" + (data.title ? " · " + esc(data.title) : "") + ` · ${fmtSize(data.bytes)}`);
   } else {
