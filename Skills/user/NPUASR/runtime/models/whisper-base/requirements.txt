@@ -1,0 +1,56 @@
+# Whisper base.en (QNN HTP) inference dependencies
+# ------------------------------------------------------------------
+# Setup_Builder_Env.bat collects this file at install time and merges
+# it into the shared App Builder ARM64 venv.
+#
+# Last verified: 2025-06-25 against
+#   .venv_arm64_313 (CPython 3.13, ARM64 Windows)
+#   App Builder Run: 14742 ms / HTP / "And so my fellow Americans..."
+#
+# ── Windows ARM64: everything comes from PyPI ─────────────────────────────────
+# numpy, soundfile and qai-appbuilder have cp313 win_arm64 wheels on PyPI, so no
+# vendor/whl/ step is needed. The versions are lower bounds on purpose: an exact
+# pin makes the packaged app's startup check (ensure_deps_base._version_satisfied)
+# "repair" a newer, healthy install by DOWNGRADING it (qai-appbuilder ==2.45.40
+# used to replace the 2.48+ that Setup installed; numpy ==2.3.1 and
+# soundfile ==0.13.1 likewise - 0.13.1 on PyPI has no bundled libsndfile).
+# qai-appbuilder caps numpy at 2.4.4 itself.
+# tiktoken has NO win_arm64 wheel anywhere official (the sdist needs Rust), so it
+# is not requested at all; the runner uses it when present and otherwise the
+# pure-Python BPE in shared/pure_bpe.py (identical token ids; needs only ``regex``).
+#
+# ── Tokenizer ────────────────────────────────────────────────────────────────
+# The runner uses a custom _TiktokenDecoder built from the gpt2.tiktoken vocab
+# file bundled inside openai-whisper (assets/gpt2.tiktoken). No network access
+# is required at runtime; openai-whisper itself is never imported.
+#
+# openai-whisper must be installed with --no-deps to avoid pulling
+# numba/llvmlite, which have no pre-built ARM64 Windows wheels:
+#   uv pip install --no-deps openai-whisper==20250625
+# more-itertools, tqdm, regex are the only runtime deps actually used and are
+# listed here so Setup_Builder_Env installs them separately. (tiktoken is
+# optional: the runner falls back to shared/pure_bpe.py.)
+#
+# ── Audio I/O ────────────────────────────────────────────────────────────────
+# soundfile >=0.14.0 ships a win_arm64 wheel that bundles libsndfile.
+#
+# ── QNN inference ────────────────────────────────────────────────────────────
+# Uses shared/qnn_helper.QnnContext (same pattern as ppocrv4).
+# qai-appbuilder comes from PyPI on ARM64 (the shared App Builder venv already
+# has it from Setup); on x64 Setup installs the GitHub release build.
+
+# --- Core numeric / signal processing ---
+numpy>=2.3.1             # log-mel spectrogram + decoder cache arrays (qai-appbuilder caps it at 2.4.4)
+scipy>=1.17.1            # log_softmax / logsumexp in the timestamp filter
+
+# --- Audio decoding ---
+soundfile>=0.14.0        # wav/flac/ogg via bundled libsndfile (win_arm64 wheel on PyPI)
+
+# --- Tokenizer ---
+openai-whisper==20250625 # provides assets/gpt2.tiktoken vocab file only; install --no-deps
+more-itertools>=11.0.2   # runtime dep of openai-whisper
+tqdm>=4.67.3             # runtime dep of openai-whisper
+regex>=2026.5.9          # BPE pre-tokenizer regex (shared/pure_bpe.py; also tiktoken's dependency)
+
+# --- QNN inference ---
+qai-appbuilder>=2.45.40  # QNN HTP binding (pack's own lower bound; never pin ==)
