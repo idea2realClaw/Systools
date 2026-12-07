@@ -91,6 +91,25 @@ function renderBbs(data) {
   }
 }
 
+function renderZju88(data) {
+  const card = document.getElementById("card-zju88");
+  if (!card) return;
+  setStatusDot(card, data.status);
+  setElapsed(card, data.elapsed_ms);
+  const addr = card.querySelector(".addr");
+  const link = document.getElementById("zju88-link");
+  const bbsLink = document.getElementById("zju88-bbs-link");
+  const url = data.url || "https://weworkwos.tailf2b74d.ts.net/zju88/";
+  if (addr) addr.textContent = url;
+  if (link) link.href = url;
+  if (bbsLink) bbsLink.href = url.replace(/\/?$/, "/") + "bbs/index.asp";
+  if (data.status === "up") {
+    setSummary(card, "老站与公网入口均在线" + (data.title ? " · " + esc(data.title) : "") + ` · ${fmtSize(data.bytes)}`);
+  } else {
+    setSummary(card, "浙大论坛不可达：" + esc(data.error || "") + "（检查 IIS zju88 站点 / Funnel /zju88/）");
+  }
+}
+
 function renderFtp(data) {
   const card = document.getElementById("card-ftp");
   setStatusDot(card, data.status);
@@ -98,12 +117,12 @@ function renderFtp(data) {
   const box = document.getElementById("ftp-files");
   const addr = card.querySelector(".addr");
   const link = document.getElementById("ftp-link");
-  const url = data.url || "ftp://weworkwos.tailf2b74d.ts.net:21";
+  const url = data.url || "https://weworkwos.tailf2b74d.ts.net/ftpweb/";
   if (addr) addr.textContent = url;
   if (link) link.href = url;
 
   if (data.status === "up") {
-    setSummary(card, `根目录共 ${data.count} 项 · 匿名只读`);
+    setSummary(card, `点「打开」在浏览器浏览下载 · FTP 客户端用 ftp://100.86.236.50:21`);
     box.innerHTML = (data.files || []).map(f => {
       const isDir = f.endsWith("/");
       const icon = isDir ? "📂" : "📄";
@@ -146,7 +165,7 @@ function renderWeb(data) {
 
 function updateOverall(status) {
   const badge = document.getElementById("overall");
-  const states = [status.hub.status, status.bbs?.status, status.ftp.status, status.broadcast.status, status.web.status];
+  const states = [status.hub.status, status.bbs?.status, status.zju88?.status, status.ftp.status, status.broadcast.status, status.web.status];
   if (states.every(s => s === "up")) {
     badge.textContent = "全部在线";
     badge.className = "badge badge-up";
@@ -165,6 +184,7 @@ async function load() {
     const data = await res.json();
     renderHub(data.hub);
     renderBbs(data.bbs || {status: "unknown"});
+    renderZju88(data.zju88 || {status: "unknown"});
     renderFtp(data.ftp);
     renderBroadcast(data.broadcast);
     renderWeb(data.web);

@@ -49,6 +49,7 @@ SERVICES = [
     {"key": "hub",   "name": "Hub (share)",   "py": PY_MAIN, "script": ROOT / "hub" / "sharing_server.py",       "port": 3001,  "http": "/",   "pid": "hub.pid"},
     {"key": "bbs",   "name": "BBS forum",     "py": PY_MAIN, "script": ROOT / "bbs" / "bbs_server.py",            "port": 3002,  "http": "/bbs", "pid": "bbs.pid"},
     {"key": "ftp",   "name": "FTP",           "py": PY_FTP,  "script": ROOT / "ftp" / "ftp_server.py",            "port": 21,    "http": None,  "pid": "ftp.pid"},
+    {"key": "ftphttp", "name": "FTP HTTP browse", "py": PY_MAIN, "script": ROOT / "ftp" / "ftp_http_server.py",   "port": 8086,  "http": "/",   "pid": "ftphttp.pid"},
     {"key": "webui", "name": "WebUI monitor", "py": PY_MAIN, "script": ROOT / "webui" / "server.py",              "port": 8080,  "http": "/",   "pid": "webui.pid"},
     {"key": "web",   "name": "Broadcast web", "py": PY_MAIN, "script": ROOT / "broadcast" / "server.py",          "port": WEB_PORT, "http": "/", "pid": "web.pid"},
 ]
