@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">File Join</string>
+    <string name="title">File Join</string>
+    <string name="select_first">Select First</string>
+    <string name="select_second">Select Second</string>
+    <string name="join">Join</string>
+    <string name="not_selected">&lt;not selected&gt;</string>
+</resources>

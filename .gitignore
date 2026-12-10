@@ -18,5 +18,11 @@ Thumbs.db
 # Workspace memory (project notes, may contain private info -- keep out of VCS)
 .workbuddy/
 
+# Android / Gradle (filejoin)
+local.properties
+.gradle/
+build/
+*.apk
+
 # 镜像同步前的本地旧版备份（FTP/手工修改的快照，无需入库）
 dragonserver/broadcast/site/.backups/
