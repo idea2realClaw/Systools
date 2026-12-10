@@ -49,8 +49,14 @@ BROADCAST_AUTH = ("zxd", "123456")
 # Hub 经 Tailscale Funnel 暴露：--set-path /hub/ -> localhost:3001
 HUB_PUBLIC_URL = "https://weworkwos.tailf2b74d.ts.net/hub/"
 BBS_PUBLIC_URL = "https://weworkwos.tailf2b74d.ts.net/bbs/"
-# FTP 端口 21 不被 Funnel 转发，仅能经 Tailscale 内网域名访问（师兄弟均在 Tailscale 内网）
-FTP_PUBLIC_URL = "ftp://weworkwos.tailf2b74d.ts.net:21"
+# FTP 端口 21 不被 Funnel 转发，且现代浏览器已不支持 ftp:// 协议。
+# 改用只读 HTTP 文件浏览服务（ftp_http_server.py, 端口 8086）经 Funnel /ftpweb/ 暴露，
+# 浏览器可直接浏览下载 D:\DragonServer\ftp 的真实内容。
+FTP_PUBLIC_URL = "https://weworkwos.tailf2b74d.ts.net/ftpweb/"
+FTP_LAN_URL = "ftp://100.86.236.50:21"  # Tailscale 内网，供 FTP 客户端使用
+# 浙大信电88论坛：IIS 老站监听 8085，经 Funnel /zju88/ 暴露
+ZJU88_LOCAL_URL = "http://127.0.0.1:8085/"
+ZJU88_PUBLIC_URL = "https://weworkwos.tailf2b74d.ts.net/zju88/"
 
 # 本地广播镜像（broadcast/server.py）实际监听端口记录
 WEB_PORT_FILE = TMP_DIR / "web.port"
@@ -359,6 +365,42 @@ def probe_broadcast():
     return result
 
 
+def probe_zju88():
+    """探测浙大信电88论坛：先查本机 IIS 8085，再查 Funnel /zju88/ 公网入口。"""
+    t0 = time.time()
+    result = {
+        "status": "down",
+        "elapsed_ms": 0,
+        "url": ZJU88_PUBLIC_URL,
+        "local_url": ZJU88_LOCAL_URL,
+    }
+    for name, url, timeout in (("local", ZJU88_LOCAL_URL, 5), ("public", ZJU88_PUBLIC_URL, 10)):
+        try:
+            with urlopen(url, timeout=timeout) as resp:
+                body = resp.read()
+                result[name] = "up"
+                if name == "public":
+                    text = body.decode("gb18030", errors="ignore")
+                    m = re.search(r"<title[^>]*>(.*?)</title>", text, re.I | re.S)
+                    if m:
+                        result["title"] = re.sub(r"\s+", " ", m.group(1)).strip()
+                    result["bytes"] = len(body)
+        except HTTPError as e:
+            result[name] = f"HTTP {e.code}"
+        except Exception as e:
+            result[name] = str(e)
+    result["elapsed_ms"] = round((time.time() - t0) * 1000)
+    if result.get("local") == "up" and result.get("public") == "up":
+        result["status"] = "up"
+    elif result.get("public") == "up":
+        result["error"] = "本机 IIS 8085 不可达：" + str(result.get("local"))
+    elif result.get("local") == "up":
+        result["error"] = "公网 /zju88/ 映射不可达：" + str(result.get("public"))
+    else:
+        result["error"] = "本机 " + str(result.get("local")) + "；公网 " + str(result.get("public"))
+    return result
+
+
 def get_status():
     return {
         "hub": probe_hub("/"),
@@ -366,6 +408,7 @@ def get_status():
         "ftp": probe_ftp(),
         "broadcast": probe_broadcast(),
         "web": probe_web(),
+        "zju88": probe_zju88(),
         "server_time": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
 
@@ -514,6 +557,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if route == "/api/web":
             self._send_json(probe_web())
+            return
+        if route == "/api/zju88":
+            self._send_json(probe_zju88())
             return
 
         # ---- 广播网站维护工具 (webmgr) ----

@@ -13,6 +13,9 @@ Design notes:
   * Idempotent: a service already healthy on its port is never started twice.
   * Children are spawned with DETACHED_PROCESS so they survive the launcher exiting.
   * Health check is TCP + HTTP (proxy-free), not just "port listening".
+    Services with an `expect` marker also require that string in the home page
+    body, so a foreign server returning 200 (e.g. IIS default page on :80) is
+    detected as down instead of being misread as healthy.
   * Every attempt is logged to D:\\tmp\\dragonserver_boot.log; per-service
     stdout/stderr goes to D:\\tmp\\dragonserver_logs\\<name>.log.
   * stop_all.bat writes D:\\tmp\\dragonserver.stop to suspend the watchdog.
@@ -49,8 +52,11 @@ SERVICES = [
     {"key": "hub",   "name": "Hub (share)",   "py": PY_MAIN, "script": ROOT / "hub" / "sharing_server.py",       "port": 3001,  "http": "/",   "pid": "hub.pid"},
     {"key": "bbs",   "name": "BBS forum",     "py": PY_MAIN, "script": ROOT / "bbs" / "bbs_server.py",            "port": 3002,  "http": "/bbs", "pid": "bbs.pid"},
     {"key": "ftp",   "name": "FTP",           "py": PY_FTP,  "script": ROOT / "ftp" / "ftp_server.py",            "port": 21,    "http": None,  "pid": "ftp.pid"},
+    {"key": "ftphttp", "name": "FTP HTTP browse", "py": PY_MAIN, "script": ROOT / "ftp" / "ftp_http_server.py",   "port": 8086,  "http": "/",   "pid": "ftphttp.pid"},
     {"key": "webui", "name": "WebUI monitor", "py": PY_MAIN, "script": ROOT / "webui" / "server.py",              "port": 8080,  "http": "/",   "pid": "webui.pid"},
-    {"key": "web",   "name": "Broadcast web", "py": PY_MAIN, "script": ROOT / "broadcast" / "server.py",          "port": WEB_PORT, "http": "/", "pid": "web.pid"},
+    # expect: home page must contain this marker. A bare HTTP 200 is not enough --
+    # IIS default page answers 200 on port 80 too and used to be misread as healthy.
+    {"key": "web",   "name": "Broadcast web", "py": PY_MAIN, "script": ROOT / "broadcast" / "server.py",          "port": WEB_PORT, "http": "/", "pid": "web.pid", "expect": "idea2real"},
 ]
 
 # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP: child keeps running after launcher exits,
@@ -105,11 +111,34 @@ def http_alive(port: int, path: str = "/") -> bool:
         return False
 
 
+def http_content_ok(port: int, path: str, expect: str) -> bool:
+    """Require the home page body to contain `expect`.
+
+    Guards against a foreign server (e.g. IIS default page) occupying our port and
+    returning HTTP 200 -- that used to make the watchdog misread 'web' as healthy
+    while the broadcast site was actually down. Only services that declare an
+    `expect` marker use this check.
+    """
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(f"http://127.0.0.1:{port}{path}", timeout=2.5) as r:
+            body = r.read(262144).decode("utf-8", errors="ignore")
+            return expect in body
+    except Exception:
+        return False
+
+
 def healthy(svc: dict) -> bool:
     if not port_open(svc["port"]):
         return False
     if svc["http"]:
-        return http_alive(svc["port"], svc["http"])
+        if not http_alive(svc["port"], svc["http"]):
+            return False
+        # Optional body-marker check (broadcast site): reject foreign pages on our port.
+        expect = svc.get("expect")
+        if expect and not http_content_ok(svc["port"], svc["http"], expect):
+            return False
+        return True
     return True
 
 

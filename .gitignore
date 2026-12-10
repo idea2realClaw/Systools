@@ -26,3 +26,7 @@ build/
 
 # 镜像同步前的本地旧版备份（FTP/手工修改的快照，无需入库）
 dragonserver/broadcast/site/.backups/
+
+# 大型 AI 模型权重（单文件 >100MB，GitHub 无法入库；本地保留，不上传）
+pretrained_models/
+
