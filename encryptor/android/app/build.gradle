@@ -14,9 +14,19 @@ android {
         versionName '1.0'
     }
 
+    signingConfigs {
+        release {
+            storeFile file('../keystore/key.jks')
+            storePassword 'systools2026!'
+            keyAlias 'encryptor'
+            keyPassword 'systools2026!'
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
+            signingConfig signingConfigs.release
         }
     }
 
@@ -27,7 +37,7 @@ android {
 
     applicationVariants.all { variant ->
         variant.outputs.all { output ->
-            output.outputFileName = "encryptor.apk"
+            output.outputFileName = "encryptor-${variant.buildType.name}.apk"
         }
     }
 }

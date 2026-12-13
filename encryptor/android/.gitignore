@@ -3,3 +3,8 @@ local.properties
 .gradle/
 build/
 *.apk
+
+# signing keystore (never commit - contains private key!)
+keystore/
+key.jks
+*.jks
