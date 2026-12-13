@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="OneNetTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#9c5a2c</item>
+        <item name="android:statusBarColor">#a9784c</item>
+    </style>
+</resources>

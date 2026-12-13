@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>一网打尽 · 常用网址导航</title>
+<style>
+  :root {
+    --wood-1: #dcbb90;
+    --wood-2: #c79a6a;
+    --wood-3: #a9784c;
+    --card: rgba(255, 249, 238, 0.58);
+    --card-hover: rgba(255, 251, 242, 0.82);
+    --border: rgba(120, 78, 40, 0.28);
+    --text: #4a3320;
+    --muted: #7d6044;
+    --accent: #9c5a2c;
+    --accent2: #b07a35;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background-color: var(--wood-2);
+    background-image:
+      repeating-linear-gradient(to right,
+        rgba(120, 78, 40, 0.06) 0, rgba(120, 78, 40, 0.06) 1px,
+        transparent 1px, transparent 7px),
+      repeating-linear-gradient(104deg,
+        rgba(255, 255, 255, 0.04) 0, rgba(255, 255, 255, 0.04) 11px,
+        transparent 11px, transparent 27px),
+      linear-gradient(135deg, var(--wood-1) 0%, var(--wood-2) 55%, var(--wood-3) 100%);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    line-height: 1.5;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 80% 55% at 15% 0%, rgba(255, 244, 220, 0.20), transparent 60%),
+      radial-gradient(ellipse 65% 70% at 90% 85%, rgba(90, 52, 22, 0.14), transparent 60%);
+  }
+  .wrap { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 0 24px 60px; }
+
+  header { padding: 54px 0 26px; text-align: center; }
+  .logo {
+    font-size: clamp(2.6rem, 7vw, 4.4rem);
+    font-weight: 900; letter-spacing: -2px; line-height: 1.1;
+    background: linear-gradient(135deg, #6b3f1e 0%, var(--accent) 48%, var(--accent2) 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+  }
+  .tagline { color: var(--muted); margin-top: 12px; font-size: 1rem; }
+  .tagline b { color: #7a3f16; font-weight: 700; }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: center;
+    margin: 18px 0 30px;
+  }
+  .tabs {
+    display: inline-flex; gap: 4px; padding: 5px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  }
+  .tab {
+    border: 0; cursor: pointer; color: var(--muted); background: transparent;
+    font-size: 0.95rem; font-weight: 600; padding: 9px 20px; border-radius: 10px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    box-shadow: 0 4px 18px rgba(156,90,44,0.4);
+  }
+  .search {
+    display: flex; align-items: center; gap: 9px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 0 15px; height: 46px; min-width: 260px;
+  }
+  .search input {
+    border: 0; outline: 0; background: transparent; color: var(--text);
+    font-size: 0.95rem; width: 100%;
+  }
+  .search input::placeholder { color: #9a7d5c; }
+  .search span { color: var(--muted); font-size: 1.1rem; }
+
+  .region-note {
+    text-align: center; color: var(--muted); font-size: 0.88rem; margin: -12px 0 28px;
+  }
+  section.category { margin-bottom: 38px; }
+  .cat-head {
+    display: flex; align-items: center; gap: 11px; margin-bottom: 16px;
+    padding-bottom: 11px; border-bottom: 1px solid var(--border);
+  }
+  .cat-icon {
+    width: 38px; height: 38px; border-radius: 11px; flex: none;
+    display: flex; align-items: center; justify-content: center; font-size: 1.25rem;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+  }
+  .cat-head h2 { font-size: 1.25rem; font-weight: 750; letter-spacing: -0.3px; }
+  .cat-count { margin-left: auto; color: var(--muted); font-size: 0.8rem; }
+
+  .grid {
+    display: grid; gap: 13px;
+    grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  }
+  .card {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px; text-decoration: none; color: inherit;
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  }
+  .card:hover { background: var(--card-hover); border-color: rgba(156,90,44,0.5); transform: translateY(-2px); }
+  .favicon {
+    width: 40px; height: 40px; border-radius: 10px; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.15rem; font-weight: 800; color: #fff;
+  }
+  .card-info { min-width: 0; flex: 1; }
+  .card-name { font-size: 0.98rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-url { color: var(--muted); font-size: 0.76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-arrow { color: #9a7d5c; font-size: 0.95rem; }
+  .card:hover .card-arrow { color: var(--accent); }
+
+  .internal-banner {
+    background: linear-gradient(135deg, rgba(156,90,44,0.16), rgba(176,122,53,0.12));
+    border: 1px solid rgba(156,90,44,0.35); border-radius: 14px;
+    padding: 13px 16px; margin-bottom: 20px; color: #6b3f1e; font-size: 0.88rem;
+  }
+  .internal-banner a { color: #9c5a2c; text-decoration: none; font-weight: 600; }
+  .empty { text-align: center; color: var(--muted); padding: 50px 0; font-size: 1rem; }
+
+  footer {
+    text-align: center; color: #8a6c4c; font-size: 0.82rem;
+    margin-top: 48px; padding-top: 22px; border-top: 1px solid var(--border);
+  }
+  @media (max-width: 640px) {
+    header { padding-top: 38px; }
+    .tabs { width: 100%; justify-content: center; }
+    .tab { flex: 1; padding: 9px 8px; }
+    .search { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">一网打尽</div>
+    <div class="tagline">常用网址一站直达 · <b>中国 &amp; 海外</b> · 视频 / 音乐 / 新闻 / AI / 重要站点</div>
+  </header>
+
+  <div class="toolbar">
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-region="cn">中国</button>
+      <button class="tab" data-region="global">海外</button>
+      <button class="tab" data-region="internal">特别精选</button>
+    </div>
+    <label class="search">
+      <span>&#128269;</span>
+      <input id="search" type="text" placeholder="搜索名称或网址…" autocomplete="off" />
+    </label>
+  </div>
+
+  <div class="region-note" id="regionNote"></div>
+  <main id="main"></main>
+
+  <footer>一网打尽 · Systools / onenet · 零依赖纯静态导航</footer>
+</div>
+
+<script>
+const PALETTE = {
+  video:  ['#ef4444', '#f97316'],
+  music:  ['#a855f7', '#ec4899'],
+  news:   ['#0ea5e9', '#2563eb'],
+  ai:     ['#14b8a6', '#22c55e'],
+  key:    ['#f59e0b', '#eab308']
+};
+
+const SITE = {
+  cn: [
+    { cat: 'video', icon: '📺', name: '哔哩哔哩', url: 'https://www.bilibili.com' },
+    { cat: 'video', icon: '🎬', name: '腾讯视频', url: 'https://v.qq.com' },
+    { cat: 'video', icon: '📼', name: '爱奇艺', url: 'https://www.iqiyi.com' },
+    { cat: 'video', icon: '🍊', name: '优酷', url: 'https://www.youku.com' },
+    { cat: 'video', icon: '🥭', name: '芒果TV', url: 'https://www.mgtv.com' },
+    { cat: 'music', icon: '🎧', name: '网易云音乐', url: 'https://music.163.com' },
+    { cat: 'music', icon: '🎶', name: 'QQ音乐', url: 'https://y.qq.com' },
+    { cat: 'music', icon: '🐶', name: '酷狗音乐', url: 'https://www.kugou.com' },
+    { cat: 'music', icon: '🎙️', name: '酷我音乐', url: 'https://www.kuwo.cn' },
+    { cat: 'music', icon: '📻', name: '咪咕音乐', url: 'https://music.migu.cn' },
+    { cat: 'news', icon: '🌊', name: '新浪新闻', url: 'https://news.sina.com.cn' },
+    { cat: 'news', icon: '📰', name: '网易新闻', url: 'https://news.163.com' },
+    { cat: 'news', icon: '🐧', name: '腾讯新闻', url: 'https://news.qq.com' },
+    { cat: 'news', icon: '📱', name: '今日头条', url: 'https://www.toutiao.com' },
+    { cat: 'news', icon: '🌊', name: '澎湃新闻', url: 'https://www.thepaper.cn' },
+    { cat: 'news', icon: '📺', name: '央视新闻', url: 'https://news.cctv.com' },
+    { cat: 'news', icon: '📈', name: '财联社', url: 'https://www.cls.cn' },
+    { cat: 'ai', icon: '🐋', name: 'DeepSeek', url: 'https://www.deepseek.com' },
+    { cat: 'ai', icon: '🌊', name: '通义千问', url: 'https://tongyi.aliyun.com' },
+    { cat: 'ai', icon: '🫘', name: '豆包', url: 'https://www.doubao.com' },
+    { cat: 'ai', icon: '📚', name: '文心一言', url: 'https://yiyan.baidu.com' },
+    { cat: 'ai', icon: '✨', name: '讯飞星火', url: 'https://xinghuo.xfyun.cn' },
+    { cat: 'ai', icon: '🌙', name: 'Kimi', url: 'https://www.kimi.com' },
+    { cat: 'ai', icon: '🧩', name: '智谱清言', url: 'https://chatglm.cn' },
+    { cat: 'ai', icon: '🔍', name: '秘塔AI搜索', url: 'https://metaso.cn' },
+    { cat: 'key', icon: '🔎', name: '百度', url: 'https://www.baidu.com' },
+    { cat: 'key', icon: '🛒', name: '淘宝', url: 'https://www.taobao.com' },
+    { cat: 'key', icon: '🛍️', name: '京东', url: 'https://www.jd.com' },
+    { cat: 'key', icon: '💬', name: '微信', url: 'https://weixin.qq.com' },
+    { cat: 'key', icon: '💡', name: '知乎', url: 'https://www.zhihu.com' },
+    { cat: 'key', icon: '📲', name: '微博', url: 'https://weibo.com' },
+    { cat: 'key', icon: '🚄', name: '12306', url: 'https://www.12306.cn' },
+    { cat: 'key', icon: '🍳', name: '下厨房', url: 'https://www.xiachufang.com' },
+    { cat: 'key', icon: '🏛️', name: '中国政府网', url: 'https://www.gov.cn' }
+  ],
+  global: [
+    { cat: 'video', icon: '▶️', name: 'YouTube', url: 'https://www.youtube.com' },
+    { cat: 'video', icon: '🎞️', name: 'Netflix', url: 'https://www.netflix.com' },
+    { cat: 'video', icon: '🏰', name: 'Disney+', url: 'https://www.disneyplus.com' },
+    { cat: 'video', icon: '📦', name: 'Prime Video', url: 'https://www.primevideo.com' },
+    { cat: 'video', icon: '🎥', name: 'Max (HBO)', url: 'https://www.max.com' },
+    { cat: 'video', icon: '🎬', name: 'Vimeo', url: 'https://vimeo.com' },
+    { cat: 'music', icon: '🟢', name: 'Spotify', url: 'https://www.spotify.com' },
+    { cat: 'music', icon: '🍎', name: 'Apple Music', url: 'https://music.apple.com' },
+    { cat: 'music', icon: '🎵', name: 'YouTube Music', url: 'https://music.youtube.com' },
+    { cat: 'music', icon: '☁️', name: 'SoundCloud', url: 'https://soundcloud.com' },
+    { cat: 'music', icon: '📻', name: 'Pandora', url: 'https://www.pandora.com' },
+    { cat: 'music', icon: '🎶', name: 'Tidal', url: 'https://tidal.com' },
+    { cat: 'news', icon: '📰', name: 'BBC News', url: 'https://www.bbc.com/news' },
+    { cat: 'news', icon: '🔴', name: 'CNN', url: 'https://www.cnn.com' },
+    { cat: 'news', icon: '📡', name: 'Reuters', url: 'https://www.reuters.com' },
+    { cat: 'news', icon: '🗞️', name: 'AP News', url: 'https://apnews.com' },
+    { cat: 'news', icon: '🗽', name: 'The New York Times', url: 'https://www.nytimes.com' },
+    { cat: 'news', icon: '🛡️', name: 'The Guardian', url: 'https://www.theguardian.com' },
+    { cat: 'news', icon: '📈', name: 'Bloomberg', url: 'https://www.bloomberg.com' },
+    { cat: 'news', icon: '🇯🇵', name: 'NHK World', url: 'https://www3.nhk.or.jp/nhkworld' },
+    { cat: 'ai', icon: '💬', name: 'ChatGPT', url: 'https://chatgpt.com' },
+    { cat: 'ai', icon: '🧠', name: 'Claude', url: 'https://claude.ai' },
+    { cat: 'ai', icon: '♊', name: 'Gemini', url: 'https://gemini.google.com' },
+    { cat: 'ai', icon: '🔍', name: 'Perplexity', url: 'https://www.perplexity.ai' },
+    { cat: 'ai', icon: '🪟', name: 'Copilot', url: 'https://copilot.microsoft.com' },
+    { cat: 'ai', icon: '⚡', name: 'Grok', url: 'https://grok.com' },
+    { cat: 'ai', icon: '🎨', name: 'Midjourney', url: 'https://www.midjourney.com' },
+    { cat: 'ai', icon: '🤗', name: 'Hugging Face', url: 'https://huggingface.co' },
+    { cat: 'key', icon: '🔍', name: 'Google', url: 'https://www.google.com' },
+    { cat: 'key', icon: '📧', name: 'Gmail', url: 'https://mail.google.com' },
+    { cat: 'key', icon: '📖', name: 'Wikipedia', url: 'https://www.wikipedia.org' },
+    { cat: 'key', icon: '📦', name: 'Amazon', url: 'https://www.amazon.com' },
+    { cat: 'key', icon: '🐙', name: 'GitHub', url: 'https://github.com' },
+    { cat: 'key', icon: '🧮', name: 'Stack Overflow', url: 'https://stackoverflow.com' },
+    { cat: 'key', icon: '🗣️', name: 'Reddit', url: 'https://www.reddit.com' },
+    { cat: 'key', icon: '🐦', name: 'X (Twitter)', url: 'https://x.com' },
+    { cat: 'key', icon: '💼', name: 'LinkedIn', url: 'https://www.linkedin.com' },
+    { cat: 'key', icon: '📝', name: 'Notion', url: 'https://www.notion.so' }
+  ],
+  internal: [
+    { cat: 'key', icon: '🏠', name: 'idea2real 主站', url: 'https://weworkwos.tailf2b74d.ts.net/' },
+    { cat: 'key', icon: '📚', name: 'Zlib 书架', url: 'https://weworkwos.tailf2b74d.ts.net/Zlib/index.html' },
+    { cat: 'key', icon: '📱', name: 'AppStore 应用商店', url: 'https://weworkwos.tailf2b74d.ts.net/appstore/' },
+    { cat: 'key', icon: '🔐', name: '加密箱', url: 'https://weworkwos.tailf2b74d.ts.net/crypto.html' },
+    { cat: 'key', icon: '📈', name: 'VIX期货结构', url: 'https://weworkwos.tailf2b74d.ts.net/vixfutures.html' },
+    { cat: 'key', icon: '篆', name: '篆体字', url: 'https://weworkwos.tailf2b74d.ts.net/zhuantizi/' }
+  ]
+};
+
+const CAT_NAME = { video: '视频网站', music: '音乐网站', news: '新闻网站', ai: 'AI 网站', key: '特别重要的网站' };
+const CAT_ORDER = ['video', 'music', 'news', 'ai', 'key'];
+const REGION_NOTE = {
+  cn: '面向中国大陆的常用站点 · 点击卡片在新标签页打开',
+  global: '海外常用站点 · 点击卡片在新标签页打开',
+  internal: '特别精选 · 站点: weworkwos.tailf2b74d.ts.net（外网可直接访问）'
+};
+
+let currentRegion = 'cn';
+let keyword = '';
+
+function hostOf(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ''); }
+  catch (e) { return url; }
+}
+
+function gradient(cat) {
+  const p = PALETTE[cat] || PALETTE.key;
+  return 'linear-gradient(135deg,' + p[0] + ',' + p[1] + ')';
+}
+
+function cardHTML(site) {
+  const initial = (site.icon && site.icon.length <= 2)
+    ? site.icon
+    : site.name.charAt(0);
+  return '<a class="card" href="' + site.url + '" target="_blank" rel="noopener noreferrer">' +
+    '<span class="favicon" style="background:' + gradient(site.cat) + '">' + initial + '</span>' +
+    '<span class="card-info">' +
+      '<span class="card-name">' + site.name + '</span>' +
+      '<span class="card-url">' + hostOf(site.url) + '</span>' +
+    '</span>' +
+    '<span class="card-arrow">↗</span>' +
+  '</a>';
+}
+
+function render() {
+  const main = document.getElementById('main');
+  document.getElementById('regionNote').textContent = REGION_NOTE[currentRegion];
+  const list = SITE[currentRegion].filter(function (s) {
+    const q = keyword.toLowerCase();
+    return !q || s.name.toLowerCase().indexOf(q) >= 0 || s.url.toLowerCase().indexOf(q) >= 0;
+  });
+
+  if (!list.length) {
+    main.innerHTML = '<div class="empty">没有匹配的网站，换个关键词试试。</div>';
+    return;
+  }
+
+  let html = '';
+  if (currentRegion === 'internal') {
+    html += '<div class="internal-banner">特别精选链接 · 外网可直接访问 · ' +
+      '<a href="https://weworkwos.tailf2b74d.ts.net/" target="_blank" rel="noopener noreferrer">打开主站 ↗</a></div>';
+  }
+  const groups = CAT_ORDER.map(function (cat) {
+    return { cat: cat, items: list.filter(function (s) { return s.cat === cat; }) };
+  }).filter(function (g) { return g.items.length; });
+
+  groups.forEach(function (g) {
+    html += '<section class="category">' +
+      '<div class="cat-head">' +
+        '<span class="cat-icon">' + ({ video: '🎬', music: '🎵', news: '📰', ai: '🤖', key: '⭐' })[g.cat] + '</span>' +
+        '<h2>' + CAT_NAME[g.cat] + '</h2>' +
+        '<span class="cat-count">' + g.items.length + ' 个站点</span>' +
+      '</div>' +
+      '<div class="grid">' + g.items.map(cardHTML).join('') + '</div>' +
+    '</section>';
+  });
+  main.innerHTML = html;
+}
+
+document.getElementById('tabs').addEventListener('click', function (e) {
+  const btn = e.target.closest('.tab');
+  if (!btn) return;
+  document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
+  btn.classList.add('active');
+  currentRegion = btn.dataset.region;
+  render();
+});
+
+document.getElementById('search').addEventListener('input', function (e) {
+  keyword = e.target.value.trim();
+  render();
+});
+
+render();
+</script>
+</body>
+</html>

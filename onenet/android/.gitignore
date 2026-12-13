@@ -1,0 +1,10 @@
+# local machine SDK path (never commit)
+local.properties
+.gradle/
+build/
+*.apk
+
+# signing keystore (never commit - contains private key!)
+keystore/
+key.jks
+*.jks
