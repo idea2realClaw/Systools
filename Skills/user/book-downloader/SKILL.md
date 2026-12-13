@@ -20,6 +20,29 @@ description: 书籍下载和PDF转TXT/OCR工具。当用户需要下载图书、
 | 3 | PDF 转 TXT | **智能双路径**：文字版直接提取，扫描件自动 OCR |
 | 4 | **智能校对** | 通过 LLM 重写 OCR 文本，纠正错字乱码，生成通顺文字 |
 
+## EPUB 提取 + 批量中译（v5.1 新增）
+
+英文 EPUB（`archive.org` 扫描转文本版）可一键提取并批量翻译：
+
+```bash
+# 1. 提取英文纯文本（去 Page N 标记与 OCR 噪声）
+python3 scripts/epub_extract.py The_Secret_EN.epub -o The_Secret_EN.txt
+
+# 2. 配置翻译后端（OpenAI 兼容端点，key 走环境变量不写死）
+export LLM_API_KEY="你的key"
+export LLM_BASE_URL="https://api.siliconflow.cn/v1"   # 或 deepseek / openai
+export LLM_MODEL="Qwen/Qwen3-8B"
+
+# 3. 先试译 5 段验证质量，再跑全书
+python3 scripts/translate_book.py The_Secret_EN.txt -o 中文.txt --limit 5
+python3 scripts/translate_book.py The_Secret_EN.txt -o 中文.txt --resume
+```
+
+`translate_book.py` 按 ~1200 字符分段，支持断点续传（中途失败不重头）。
+默认端点硅基流动，可通过 `LLM_BASE_URL` / `LLM_MODEL` 切到 DeepSeek / OpenAI。
+
+> **版权提醒**：翻译产物仅限个人阅读学习，请勿公开发布或再分发。
+
 ## 动态镜像发现（v5 核心）
 
 镜像域名经常失效，v5 由 `scripts/mirror_index.py` 统一管理：
