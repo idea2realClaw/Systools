@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">我的密码箱</string>
+    <string name="subtitle">本地加解密 · 全程不经服务器 · 传输零泄漏</string>
+    <string name="tab_encrypt">加密密码</string>
+    <string name="tab_decrypt">解密密文</string>
+    <string name="key_label">共享密钥</string>
+    <string name="key_hint">输入共享密钥...</string>
+    <string name="show">显示</string>
+    <string name="hide">隐藏</string>
+    <string name="plain_label">需要加密的内容</string>
+    <string name="plain_hint">输入需要加密的内容，例如：MyPassword123!</string>
+    <string name="btn_encrypt">立即加密</string>
+    <string name="cipher_label">密文（粘贴加密后的字符串）</string>
+    <string name="cipher_hint">粘贴加密字符串...</string>
+    <string name="btn_decrypt">立即解密</string>
+    <string name="result_label">加密结果（可分享给收件人）</string>
+    <string name="result_label_dec">解密结果（解密后内容）</string>
+    <string name="copy">复制</string>
+    <string name="copied">已复制</string>
+    <string name="copied_toast">已复制到剪贴板</string>
+    <string name="err_no_key">请先输入共享密钥</string>
+    <string name="err_no_plain">请输入要加密的密码</string>
+    <string name="err_no_cipher">请粘贴加密字符串</string>
+    <string name="err_decrypt">解密失败，请检查密钥是否正确</string>
+    <string name="err_encrypt_prefix">加密失败：</string>
+    <string name="tip">纯前端计算 · 不联网 · 不存储 · 刷新即清空</string>
+    <string name="language_label">语言</string>
+    <string name="lang_system">跟随系统</string>
+    <string name="lang_zh">中文</string>
+    <string name="lang_en">English</string>
+</resources>

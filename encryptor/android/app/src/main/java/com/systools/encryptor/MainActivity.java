@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -14,11 +16,12 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import java.util.Locale;
 
 /**
  * 我的密码箱 - local encrypt/decrypt with a shared passphrase.
@@ -49,9 +52,36 @@ public class MainActivity extends Activity {
     private static final int ERROR_RED = Color.rgb(199, 91, 63);
     private static final int FIELD_BG = Color.argb(18, 255, 255, 255);
 
+    private static final String PREFS = "encryptor_prefs";
+    private static final String PREFS_LANG = "lang"; // "system" | "zh" | "en"
+
+    /** Apply saved language preference before UI is built. */
+    private void applyLocale() {
+        SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+        String lang = sp.getString(PREFS_LANG, "system");
+        Locale locale;
+        if ("zh".equals(lang)) {
+            locale = Locale.SIMPLIFIED_CHINESE;
+        } else if ("en".equals(lang)) {
+            locale = Locale.ENGLISH;
+        } else {
+            locale = Locale.getDefault();
+        }
+        Configuration cfg = new Configuration(getResources().getConfiguration());
+        cfg.setLocale(locale);
+        getResources().updateConfiguration(cfg, getResources().getDisplayMetrics());
+    }
+
+    private void setLanguage(String lang) {
+        getSharedPreferences(PREFS, MODE_PRIVATE)
+                .edit().putString(PREFS_LANG, lang).apply();
+        recreate();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        applyLocale();
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -72,14 +102,14 @@ public class MainActivity extends Activity {
 
         // ---- title ----
         TextView title = new TextView(this);
-        title.setText("\uD83D\uDD10 我的密码箱");
+        title.setText("\uD83D\uDD10 " + getString(R.string.app_name));
         title.setTextColor(GOLD);
         title.setTextSize(22);
         title.setGravity(Gravity.CENTER);
         container.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("本地加解密 · 全程不经服务器 · 传输零泄漏");
+        subtitle.setText(getString(R.string.subtitle));
         subtitle.setTextColor(TEXT_DIMMER);
         subtitle.setTextSize(11);
         subtitle.setGravity(Gravity.CENTER);
@@ -93,8 +123,8 @@ public class MainActivity extends Activity {
         tabRow.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        tabEncrypt = makeTab("加密密码");
-        tabDecrypt = makeTab("解密密文");
+        tabEncrypt = makeTab(getString(R.string.tab_encrypt));
+        tabDecrypt = makeTab(getString(R.string.tab_decrypt));
         LinearLayout.LayoutParams tabLp = new LinearLayout.LayoutParams(
                 0, dp(42), 1f);
         tabRow.addView(tabEncrypt, tabLp);
@@ -102,7 +132,7 @@ public class MainActivity extends Activity {
         container.addView(tabRow);
 
         // ---- shared key row ----
-        container.addView(label("共享密钥"));
+        container.addView(label(getString(R.string.key_label)));
         LinearLayout keyRow = new LinearLayout(this);
         keyRow.setOrientation(LinearLayout.HORIZONTAL);
         keyRow.setGravity(Gravity.BOTTOM);
@@ -110,23 +140,23 @@ public class MainActivity extends Activity {
         keyInput = new EditText(this);
         keyInput.setSingleLine(true);
         keyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        keyInput.setHint("输入共享密钥...");
+        keyInput.setHint(getString(R.string.key_hint));
         keyInput.setHintTextColor(TEXT_DIMMER);
         styleField(keyInput, 1);
         keyRow.addView(keyInput, new LinearLayout.LayoutParams(0, dp(45), 1f));
 
         Button showBtn = new Button(this);
-        showBtn.setText("显示");
+        showBtn.setText(getString(R.string.show));
         showBtn.setTextSize(12);
         showBtn.setTextColor(TEXT_DIM);
         showBtn.setBackground(rounded(Color.argb(26, 255, 255, 255), dp(10)));
         showBtn.setOnClickListener(v -> {
             if (keyInput.getInputType() == (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD)) {
                 keyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
-                showBtn.setText("隐藏");
+                showBtn.setText(getString(R.string.hide));
             } else {
                 keyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-                showBtn.setText("显示");
+                showBtn.setText(getString(R.string.show));
             }
         });
         keyRow.addView(showBtn, new LinearLayout.LayoutParams(dp(64), dp(45)));
@@ -138,19 +168,19 @@ public class MainActivity extends Activity {
         encryptPanel = new LinearLayout(this);
         encryptPanel.setOrientation(LinearLayout.VERTICAL);
 
-        encryptPanel.addView(label("需要加密的内容"));
-        plainInput = makeTextArea("输入需要加密的内容，例如：MyPassword123!", 3);
+        encryptPanel.addView(label(getString(R.string.plain_label)));
+        plainInput = makeTextArea(getString(R.string.plain_hint), 3);
         encryptPanel.addView(plainInput);
 
-        Button encBtn = mainButton("立即加密");
+        Button encBtn = mainButton(getString(R.string.btn_encrypt));
         encBtn.setOnClickListener(v -> doEncrypt());
         encryptPanel.addView(encBtn);
 
-        plainResultBox = resultBox();
+        plainResultBox = resultBox(getString(R.string.result_label));
         encryptPanel.addView(plainResultBox);
         plainResult = resultText(plainResultBox);
 
-        Button copyPlain = copyButton("复制");
+        Button copyPlain = copyButton(getString(R.string.copy));
         copyPlain.setOnClickListener(v -> copyToClipboard(plainResult, copyPlain));
         plainResultBox.addView(copyPlain);
 
@@ -163,19 +193,19 @@ public class MainActivity extends Activity {
         decryptPanel.setOrientation(LinearLayout.VERTICAL);
         decryptPanel.setVisibility(View.GONE);
 
-        decryptPanel.addView(label("密文（粘贴加密后的字符串）"));
-        cipherInput = makeTextArea("粘贴加密字符串...", 4);
+        decryptPanel.addView(label(getString(R.string.cipher_label)));
+        cipherInput = makeTextArea(getString(R.string.cipher_hint), 4);
         decryptPanel.addView(cipherInput);
 
-        Button decBtn = mainButton("立即解密");
+        Button decBtn = mainButton(getString(R.string.btn_decrypt));
         decBtn.setOnClickListener(v -> doDecrypt());
         decryptPanel.addView(decBtn);
 
-        cipherResultBox = resultBox();
+        cipherResultBox = resultBox(getString(R.string.result_label_dec));
         decryptPanel.addView(cipherResultBox);
         cipherResult = resultText(cipherResultBox);
 
-        Button copyCipher = copyButton("复制");
+        Button copyCipher = copyButton(getString(R.string.copy));
         copyCipher.setOnClickListener(v -> copyToClipboard(cipherResult, copyCipher));
         cipherResultBox.addView(copyCipher);
 
@@ -185,12 +215,38 @@ public class MainActivity extends Activity {
 
         // ---- footer ----
         TextView tip = new TextView(this);
-        tip.setText("纯前端计算 · 不联网 · 不存储 · 刷新即清空");
+        tip.setText(getString(R.string.tip));
         tip.setTextColor(TEXT_DIMMER);
         tip.setTextSize(11);
         tip.setGravity(Gravity.CENTER);
-        tip.setPadding(0, dp(16), 0, 0);
+        tip.setPadding(0, dp(16), 0, dp(12));
         container.addView(tip);
+
+        // ---- language selector ----
+        container.addView(label(getString(R.string.language_label)));
+        LinearLayout langRow = new LinearLayout(this);
+        langRow.setOrientation(LinearLayout.HORIZONTAL);
+
+        String[] langs = {"system", "zh", "en"};
+        String[] labels = {getString(R.string.lang_system), getString(R.string.lang_zh), getString(R.string.lang_en)};
+        SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+        String curLang = sp.getString(PREFS_LANG, "system");
+
+        for (int i = 0; i < langs.length; i++) {
+            final String lang = langs[i];
+            Button b = new Button(this);
+            b.setText(labels[i]);
+            b.setTextSize(12);
+            b.setTextColor(lang.equals(curLang) ? TEXT_WHITE : TEXT_DIM);
+            b.setBackground(rounded(lang.equals(curLang) ? GOLD : Color.argb(26, 255, 255, 255), dp(8)));
+            b.setOnClickListener(v -> {
+                if (!lang.equals(curLang)) {
+                    setLanguage(lang);
+                }
+            });
+            langRow.addView(b, new LinearLayout.LayoutParams(0, dp(38), 1f));
+        }
+        container.addView(langRow);
 
         scroll.addView(container);
         root.addView(scroll, new ViewGroup.LayoutParams(
@@ -206,11 +262,11 @@ public class MainActivity extends Activity {
         String key = keyInput.getText().toString().trim();
         String plain = plainInput.getText().toString();
         if (key.isEmpty()) {
-            showError(plainError, "请先输入共享密钥");
+            showError(plainError, getString(R.string.err_no_key));
             return;
         }
         if (plain.isEmpty()) {
-            showError(plainError, "请输入要加密的密码");
+            showError(plainError, getString(R.string.err_no_plain));
             return;
         }
         try {
@@ -219,7 +275,7 @@ public class MainActivity extends Activity {
             plainResultBox.setVisibility(View.VISIBLE);
             plainError.setVisibility(View.GONE);
         } catch (Exception e) {
-            showError(plainError, "加密失败：" + e.getMessage());
+            showError(plainError, getString(R.string.err_encrypt_prefix) + e.getMessage());
         }
     }
 
@@ -227,16 +283,16 @@ public class MainActivity extends Activity {
         String key = keyInput.getText().toString().trim();
         String cipher = cipherInput.getText().toString().trim();
         if (key.isEmpty()) {
-            showError(cipherError, "请先输入共享密钥");
+            showError(cipherError, getString(R.string.err_no_key));
             return;
         }
         if (cipher.isEmpty()) {
-            showError(cipherError, "请粘贴加密字符串");
+            showError(cipherError, getString(R.string.err_no_cipher));
             return;
         }
         String decrypted = CryptoHelper.decrypt(cipher, key);
         if (decrypted == null) {
-            showError(cipherError, "解密失败，请检查密钥是否正确");
+            showError(cipherError, getString(R.string.err_decrypt));
             return;
         }
         cipherResult.setText(decrypted);
@@ -252,9 +308,9 @@ public class MainActivity extends Activity {
     private void copyToClipboard(TextView source, Button btn) {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         cm.setPrimaryClip(ClipData.newPlainText("encryptor", source.getText()));
-        btn.setText("已复制");
-        Toast.makeText(this, "已复制到剪贴板", Toast.LENGTH_SHORT).show();
-        btn.postDelayed(() -> btn.setText("复制"), 2000);
+        btn.setText(getString(R.string.copied));
+        Toast.makeText(this, getString(R.string.copied_toast), Toast.LENGTH_SHORT).show();
+        btn.postDelayed(() -> btn.setText(getString(R.string.copy)), 2000);
     }
 
     private void switchTab(boolean encrypt) {
@@ -275,7 +331,10 @@ public class MainActivity extends Activity {
         t.setGravity(Gravity.CENTER);
         t.setBackground(rounded(Color.TRANSPARENT, dp(10)));
         t.setPadding(0, 0, 0, 0);
-        t.setOnClickListener(v -> switchTab(text.equals("加密密码")));
+        t.setOnClickListener(v -> {
+            boolean isEncrypt = t == tabEncrypt;
+            switchTab(isEncrypt);
+        });
         return t;
     }
 
@@ -320,7 +379,7 @@ public class MainActivity extends Activity {
         return b;
     }
 
-    private LinearLayout resultBox() {
+    private LinearLayout resultBox(String labelText) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackground(rounded(Color.argb(77, 0, 0, 0), dp(12)));
@@ -330,7 +389,7 @@ public class MainActivity extends Activity {
         TextView labelTv = new TextView(this);
         labelTv.setTextColor(GOLD);
         labelTv.setTextSize(10);
-        labelTv.setText("RESULT");
+        labelTv.setText(labelText);
         box.addView(labelTv);
         return box;
     }
