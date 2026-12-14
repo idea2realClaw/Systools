@@ -97,7 +97,12 @@ def translate_chunk(text: str, retry: int = 3) -> str:
         try:
             with urllib.request.urlopen(req, timeout=120) as resp:
                 result = json.loads(resp.read().decode("utf-8"))
-            return result["choices"][0]["message"]["content"].strip()
+            content = result["choices"][0]["message"]["content"].strip()
+            # 防御性清理：部分本地端点（LM Studio/直接 qwen3）会把思考过程
+            # 混进 content 的 ＜think＞...＜/think＞ 里，必须剔除再输出。
+            content = re.sub(r"＜think＞.*?＜/think＞", "", content,
+                             flags=re.DOTALL).strip()
+            return content
         except urllib.error.HTTPError as e:
             body = e.read().decode("utf-8", errors="replace")[:300]
             last_err = f"HTTP {e.code}: {body}"

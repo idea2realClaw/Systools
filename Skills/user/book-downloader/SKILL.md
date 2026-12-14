@@ -41,6 +41,18 @@ python3 scripts/translate_book.py The_Secret_EN.txt -o 中文.txt --resume
 `translate_book.py` 按 ~1200 字符分段，支持断点续传（中途失败不重头）。
 默认端点硅基流动，可通过 `LLM_BASE_URL` / `LLM_MODEL` 切到 DeepSeek / OpenAI。
 
+**本地 Ollama（零费用、全离线）**——本机已装 `qwen3:8b`，实测可用：
+
+```bash
+export LLM_BASE_URL="http://127.0.0.1:11434/v1"
+export LLM_MODEL="qwen3:8b"
+export LLM_API_KEY="ollama"        # 本地占位即可
+```
+
+实测速度：约 30 秒/段（M1 Pro 8B），全书 310 段约 2-3 小时。
+Ollama `/v1` 端点已把思考内容分离到 `reasoning_content`，脚本只读 `content`；
+另内置 `＜think＞...＜/think＞` 清理以兼容 LM Studio 等其他本地端点。
+
 > **版权提醒**：翻译产物仅限个人阅读学习，请勿公开发布或再分发。
 
 ## 动态镜像发现（v5 核心）
