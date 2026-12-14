@@ -7,6 +7,10 @@
 
 配合 SKILL.md「模式 H」使用。工作目录 `D:/DiskD/ClawData/WorkBuddy/tmp/stay/`。
 
+> ⚠️ 画面处理默认改为 **A 模式（完整画面、不裁剪）**：`scale=720:-2` 后整帧叠到背景上。
+> 只有师父明确说「人脸跟踪裁剪 / 指定区域裁剪」时才改回 `scale=720:405:force_original_aspect_ratio=increase,crop=720:405`。
+> 需求里出现「用这张背景图做竖屏 MTV」而没说裁剪时，一律先问或直接按 A 处理，不再默认裁剪。
+
 ---
 
 ## 0. 环境路径（本机 Windows）
@@ -71,8 +75,8 @@ FONTS = "d\\:/DiskD/ClawData/WorkBuddy/tmp/stay"
 ## 3. 单帧测试（sub_probe.py，必须 output seek）
 
 ```python
-fc = ("[0:v]scale=720:405:force_original_aspect_ratio=increase,crop=720:405,setsar=1[vid];"
-      "[1:v][vid]overlay=0:200[base];"
+fc = ("[0:v]scale=720:-2:flags=lanczos,setsar=1[vid];"   # A 模式：整帧保留，不裁剪
+      "[1:v][vid]overlay=0:150[base];"
       "[base]subtitles=bilingual.ass:fontsdir='" + FONTS + "'[out]")
 # -ss 放输入后、输出前 = output seek（input seek 会 PTS 错位卡第一句）
 subprocess.run([FF,"-v","error","-i",V,"-loop","1","-i",BG,
@@ -83,8 +87,8 @@ subprocess.run([FF,"-v","error","-i",V,"-loop","1","-i",BG,
 ## 4. 全片渲染（render_full.py）
 
 ```python
-fc = ("[0:v]scale=720:405:force_original_aspect_ratio=increase,crop=720:405,setsar=1,fps=30[vid];"
-      "[1:v][vid]overlay=0:200[base];"
+fc = ("[0:v]scale=720:-2:flags=lanczos,setsar=1,fps=30[vid];"  # A 模式：整帧保留，不裁剪
+      "[1:v][vid]overlay=0:150[base];"
       "[base]subtitles=bilingual.ass:fontsdir='" + FONTS + "',format=yuv420p[vout]")
 cmd = [FF,"-v","error","-stats","-i",V,"-loop","1","-i",BG,
        "-filter_complex",fc,
