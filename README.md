@@ -100,9 +100,9 @@ $ python portcheck/portrelease.py 4099
 Processes using port 4099:
 PID      Process                     User
 ----------------------------------------------------------------
-6628     python.exe                  DESKTOP\zhuxi
+6628     python.exe                  HOST\user
 
-All 1 process(es) belong to the same user: DESKTOP\zhuxi
+All 1 process(es) belong to the same user: HOST\user
 Kill all 1 process(es)? [y/N] y
 Killing...
   [OK]   PID 6628 killed.
@@ -152,13 +152,13 @@ System
 Python environments found (3)
 ======================================================================
   3.13.12  arm64 [venv]
-    exe       : C:\Users\zhuxi\.workbuddy\binaries\python\versions\3.13.12\python.exe
+    exe       : <用户目录>\.workbuddy\binaries\python\versions\3.13.12\python.exe
   ...
 
 Recommendation
 ======================================================================
   Use this interpreter to build .venv:
-    C:\Users\zhuxi\.workbuddy\binaries\python\versions\3.13.12\python.exe  (3.13.12)
+    <用户目录>\.workbuddy\binaries\python\versions\3.13.12\python.exe  (3.13.12)
 ```
 
 ---
@@ -213,4 +213,4 @@ source ./myproject/.venv/bin/activate
 - **跨平台**：Windows / macOS / Linux 均支持；端口类工具按平台自动切换底层命令
   （Windows `netstat`+`tasklist`、macOS `lsof`+`ps`、Linux `ss`+`/proc`）。
 - **运行方式**：直接用系统任意 Python 3 执行对应脚本即可，无需先建虚拟环境。
-- 与 `Systools` 同级的私有仓库（GitHub: `idea2realClaw/Systools`）已包含这些工具。
+- 与 `Systools` 同级的私有仓库已包含这些工具。

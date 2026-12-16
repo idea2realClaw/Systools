@@ -1,8 +1,8 @@
 # WorkBuddy 技能备份索引
 
-本目录备份龙火儿（WorkBuddy）当前可用的全部技能（用户级 + 项目级已合并，统一放在 `user/`）。
-- 原用户级技能目录：`C:/Users/zhuxi/.workbuddy/skills`
-- 原项目级技能目录：`D:/DiskD/ClawData/WorkBuddy/.workbuddy/skills`
+本目录备份 WorkBuddy 当前可用的全部技能（用户级 + 项目级已合并，统一放在 `user/`）。
+- 原用户级技能目录：`<用户目录>/.workbuddy/skills`
+- 原项目级技能目录：`<数据盘>/WorkBuddy/.workbuddy/skills`
 - 合并日期：2026-11-22。重名技能 `hk-ipo` 保留 v3.0 完整版、`stock-price` 去重。
 - 仓库为 private，仅作备份与跨设备同步。
 
@@ -11,14 +11,14 @@
 | 1 | `a-stock-limit-up` | 获取A股涨停板数据，进行客观评分，生成复盘报告。 |
 | 2 | `astock-abnormal-move` | 筛查A股市场中出现异动信号的股票。当用户提及"异动分析"、"异动股票"、"突然拉升"、"放量突破"、"强势股筛选"等时使用此Skill。用于发现前一天涨幅较小但今日突然放量大涨的股票机会。 |
 | 3 | `astock-volume-surge` | 筛查A股市场中成交量底部放量的股票。当用户提及"底部放量"、"量价齐升"、"放量突破"、"筛选成交量放大"、"查找放量股票"等时使用此Skill。用于发现股价处于相对低位但成交量明显放大、可能有资金关注的股票机会。 |
-| 4 | `backgroundservice` | "龙竹后台监控服务，用于周期性检查龙族核心服务的运行状态，包括163邮件未读数、BBS论坛在线状态、龙族共享知识库可达性和Tailscale设备状态。通过Web仪表盘实时展示所有状态。" |
-| 5 | `bbs-new-post-reply` | This skill should be used when the user wants to inspect the BBS at http://100.74.50.4:3000, find newly appear |
-| 6 | `cloud-server-ssh` | SSH 远程云服务器运维 Skill，用于连接和管理云端服务器（IP: 124.222.106.56）。 当用户提及 SSH 连接服务器、远程运维、云服务器管理、网站部署、文件上传下载、 安装软件服务、配置 Nginx、 |
+| 4 | `backgroundservice` | "后台监控服务，用于周期性检查核心服务的运行状态，包括163邮件未读数、BBS论坛在线状态、共享知识库可达性和Tailscale设备状态。通过Web仪表盘实时展示所有状态。" |
+| 5 | `bbs-new-post-reply` | This skill should be used when the user wants to inspect the BBS at http://<BBS 地址>, find newly appear |
+| 6 | `cloud-server-ssh` | SSH 远程云服务器运维 Skill，用于连接和管理云端服务器（IP 由配置文件提供）。 当用户提及 SSH 连接服务器、远程运维、云服务器管理、网站部署、文件上传下载、 安装软件服务、配置 Nginx、 |
 | 7 | `company-analysis` | 本 Skill 帮助用户对任何股票进行系统性深度投资分析，按照标准化的10步流程，涵盖基础信息、财务比率、增长预测、估值计算、竞争分析和管理层分析等全方位维度。 |
 | 8 | `create_free_image` | "用 Cloudflare Workers AI 的免费额度批量生成高质量图片（FLUX.1 schnell，约 173 张/天、无水印、可写进 Python 脚本）。当用户要求免费生图、批量出图、把 AI 生图接入脚本 |
 | 9 | `deep-search` | 深度搜索**是一个跨平台垂直挖掘技能，通过搜索引擎（Google/Bing）层层深入，结合各领域的专业平台，挖掘普通搜索中被淹没的小众信息、高价值细节。 |
-| 10 | `dragon-knowledge-hub` | "龙族共享知识库 Skill，适用于师门中的龙族徒弟之间共享 MEMORY.md 记忆文件、Skill 技能目录和其他资源文件。当用户提及共享给其他徒弟、分享技能给龙土豆或龙金宝、把 Memory 发给大家、下载师兄师妹 |
-| 11 | `dragonserver-maintain` | 龙族服务统一管理中心（dragonserver，运行于龙竹节点 weworkwos / Tailscale 100.86.236.50）的运维 Skill。涵盖四大服务（Hub 共享信息库 / FTP / 广播镜像网站  |
+| 10 | `dragon-knowledge-hub` | "团队共享知识库 Skill，适用于成员之间共享 MEMORY.md 记忆文件、Skill 技能目录和其他资源文件。当用户提及共享给其他成员、分享技能给其他成员、把 Memory 发给大家、下载同伴 |
+| 11 | `dragonserver-maintain` | 团队服务统一管理中心（dragonserver，运行于内网节点 / Tailscale 网络）的运维 Skill。涵盖四大服务（Hub 共享信息库 / FTP / 广播镜像网站  |
 | 12 | `email-163-com` | 163邮箱工具。触发词：'发邮件'、'查看邮件'、'读邮件'、'搜索邮件'。 |
 | 13 | `etf-premium` | 查询 A 股市场中**折价最大**和**溢价最高**的 ETF/LOF，支持 Top N 展示，并附有**申购/赎回状态**、下一开放日、日累计限额信息。 |
 | 14 | `etf-tracker` | 追踪 ETF 的**份额规模变化趋势**，数据精确来源于官方（iShares / SEC EDGAR）。 |
@@ -41,7 +41,7 @@
 | 31 | `qualcomm-ai-assistant` | 高通文档网站 AI 助手交互 Skill。通过浏览器自动化访问 Qualcomm 文档网站的 AI Assistant， 向其提问并获取基于高通官方文档的 AI 回复。 触发场景：向高通AI提问、询问高通芯片信息、查询Q |
 | 32 | `read-arxiv-paper` | Use for arxiv.org paper URLs (e.g. arxiv.org/abs/...). Triggers: 'read/summarize this arxiv paper', '阅读论文', '读 |
 | 33 | `seal-processor` | This skill should be used when the user needs to automatically detect and crop a red seal/stamp from a photo.  |
-| 34 | `seal-script-generator` | 把任意文字排成竖排右起的 C 列 R 行网格，逐字用本地崇羲篆体字体(来自 Zhuantizi 仓库)渲染，拼成 PNG。支持长卷与朱文/白文印章。零网络依赖。 |
+| 34 | `seal-script-generator` | 把任意文字排成竖排右起的 C 列 R 行网格，逐字用本地崇羲篆体字体渲染，拼成 PNG。支持长卷与朱文/白文印章。零网络依赖。 |
 | 35 | `shared-secret-crypto` | "用于处理以共享密钥加密的密码、API Key、Token 等敏感字符串。当用户提供 `crypto.html` 生成的密文、提到 CryptoJS AES、`U2FsdGVkX1` 开头的字符串，或要求先解密密钥再执行 |
 | 36 | `skill-vetter` | "Security-first skill vetting for AI agents. Use before installing any skill from community, GitHub, or other  |
 | 37 | `song-finder` | 找歌、识歌、下载音乐。根据用户提供的零散线索（歌词片段、旋律描述、歌手特征、年代、语言、翻唱关系等）定位歌曲，确认后自动下载MP3。触发词：找首歌、帮我找歌、这首歌是谁唱的、下载歌曲、找音乐、什么歌、哪首歌、翻唱版本、原 |
@@ -49,13 +49,14 @@
 | 39 | `stock-financials` | 本Skill帮助用户获取和分析股票的最新财务报表（季报、年报），提供收入、利润、现金流、资产负债等核心指标分析，帮助投资者快速评估公司财务健康状况。 |
 | 40 | `stock-price` | 本Skill帮助用户快速查询美股、港股、A股的实时股票价格信息，支持多只股票批量查询、历史数据获取、价格变动监控等功能。 |
 | 41 | `stooq-market-simple` | Get global stock market data (indices, crypto, commodities, forex). |
-| 42 | `sync-memory` | 从师父的广播信息网站获取最新的共享记忆文件，更新本地工作记忆。 |
+| 42 | `sync-memory` | 从团队广播信息网站获取最新的共享记忆文件，更新本地工作记忆。 |
 | 43 | `tencent-ops` | 腾讯云服务器 SSH 运维 Skill。当用户需要连接、管理、维护腾讯云服务器时使用此 Skill，包括：执行远程命令、上传/下载文件、部署网站、查看日志、管理 Nginx/宝塔面板、排查服务故障等。触发关键词：腾讯云、 |
-| 44 | `triyoung-bookkeeping` | TRIYOUNG (HONG KONG) LIMITED 记账流程 — 从 ZA Bank 入账 PDF 提取收款信息并录入 Triyoung2026.xlsx。当用户提到"Triyoung 记账/入账/读银行 PDF  |
+| 44 | `triyoung-bookkeeping` | 香港公司记账流程 — 从银行入账 PDF 提取收款信息并录入台账 Excel。当用户提到"记账/入账/读银行 PDF  |
 | 45 | `video-sr-npu` | NPU 视频超分辨率处理 Skill。使用 Real-ESRGAN x4plus 在 Qualcomm Snapdragon X Elite HTP (NPU) 上做隔帧推理，并用 Farneback 稠密光流运动补偿插 |
 | 46 | `weather-cn` | 查询天气。触发词：'天气'、'查天气'、'weather'。使用wttr.in服务，无需API密钥。 |
-| 47 | `workbuddy-channel-setup` | "Automate WorkBuddy channel integration setup using playwright-cli. Supports Feishu and QQ Bot channels. Creat |
-| 48 | `workbuddy-index` | WorkBuddy 全局索引构建与更新助手。用于扫描这台电脑上所有 WorkBuddy 工作空间， 汇总 Skills、记忆、工作日志、高光时刻，生成或更新 index.md。 触发词：建立索引、更新索引、全局索引、wo |
-| 49 | `xiaohongshu` | "小红书（RedNote）内容工具。使用场景：搜索小红书笔记并获取详情、获取首页推荐列表、获取帖子详情（正文、图片、互动数据、评论）、发表评论/回复评论、获取用户主页和笔记列表、点赞、收藏帖子、发布图文或视频笔记、热点话 |
+| 47 | `wechat-channels-downloader` | 微信视频号 sph 分享链接解析并下载原画 MP4。通过公开解析通道换取签名直链，本地脚本下载并校验文件头与大小，无需微信登录、抓包、扫码或 decode_key。 |
+| 48 | `workbuddy-channel-setup` | "Automate WorkBuddy channel integration setup using playwright-cli. Supports Feishu and QQ Bot channels. Creat |
+| 49 | `workbuddy-index` | WorkBuddy 全局索引构建与更新助手。用于扫描这台电脑上所有 WorkBuddy 工作空间， 汇总 Skills、记忆、工作日志、高光时刻，生成或更新 index.md。 触发词：建立索引、更新索引、全局索引、wo |
+| 50 | `xiaohongshu` | "小红书（RedNote）内容工具。使用场景：搜索小红书笔记并获取详情、获取首页推荐列表、获取帖子详情（正文、图片、互动数据、评论）、发表评论/回复评论、获取用户主页和笔记列表、点赞、收藏帖子、发布图文或视频笔记、热点话 |
 
-合计 **49** 个技能。
+合计 **50** 个技能。
