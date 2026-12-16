@@ -1,13 +1,13 @@
 # 人脸跟踪防抖竖屏编辑 Skill · 说明
 
-操作手册见 [SKILL.md](SKILL.md)。本文件记录算法出处、相对龙族原版的修复清单、防抖层设计与版本历史。
+操作手册见 [SKILL.md](SKILL.md)。本文件记录算法出处、相对原版的修复清单、防抖层设计与版本历史。
 
 ## 1. 来源
 
 | 通道 | 位置 | 内容 |
 |---|---|---|
-| 龙族 FTP | `ftp://100.86.236.50/` → `/mtv/face-track-vertical-mtv.zip` | 人脸跟踪竖屏裁剪算法（4 种跟踪策略 + 逐帧裁剪编码 + 可视化），无 SKILL.md |
-| 龙族共享信息库 | `https://weworkwos.tailf2b74d.ts.net/hub/` → `skills/mtv-maker.zip` | MTV 自动生成；只有静态 Haar / fit+pad / zoompan，**无人脸跟踪** |
+| 私有 FTP | `ftp://<internal-ip>/` → `/mtv/face-track-vertical-mtv.zip` | 人脸跟踪竖屏裁剪算法（4 种跟踪策略 + 逐帧裁剪编码 + 可视化），无 SKILL.md |
+| 私有共享信息库 | `https://<private-domain>/hub/` → `skills/mtv-maker.zip` | MTV 自动生成；只有静态 Haar / fit+pad / zoompan，**无人脸跟踪** |
 
 两者是不同通道：FTP 走匿名 21 端口且依赖 Tailscale；共享库走 HTTP Basic Auth，入口必须带 `/hub/`。FTP 地址不写在共享库的 `resources/URLS.md` 里。
 
@@ -43,7 +43,7 @@
 
 ## 4. 实测记录
 
-素材：`/Users/zhuxiaodong/Movies/CapCut/苏小元.mp4`，1316x720 / 30fps / 448.67s / 13460 帧，输出 720x1000。
+素材：本地视频文件 `<素材目录>/sample.mp4`，1316x720 / 30fps / 448.67s / 13460 帧，输出 720x1000。
 
 | 版本 | 关键指标 |
 |---|---|
@@ -51,14 +51,14 @@
 | 增强跟随（`--max-step 8`） | flips=8，hf_rms=7.75，max_step=8，travel=22492 |
 | **+ Q5 防抖（推荐）** | flips=0，hf_rms=1.566（−80%），d2_p95=1，max_step=6，lag_mean=7.08px，travel=10233（−54%） |
 
-成片：
+成片（均位于 `<素材目录>/`）：
 
-- `/Users/zhuxiaodong/Movies/CapCut/苏小元_竖屏720x1000_人脸跟踪.mp4`
-- `/Users/zhuxiaodong/Movies/CapCut/苏小元_竖屏720x1000_人脸跟踪_增强跟随.mp4`
-- `/Users/zhuxiaodong/Movies/CapCut/苏小元_竖屏720x1000_人脸跟踪_防抖.mp4`（Q5 推荐）
-- 轨迹对比图：`/Users/zhuxiaodong/Movies/CapCut/裁剪框横向轨迹_400-440s_红色对比.png` / `.svg`
+- `*_竖屏720x1000_人脸跟踪.mp4`
+- `*_竖屏720x1000_人脸跟踪_增强跟随.mp4`
+- `*_竖屏720x1000_人脸跟踪_防抖.mp4`（Q5 推荐）
+- 轨迹对比图：`裁剪框横向轨迹_400-440s_红色对比.png` / `.svg`
 
-### 60fps 实测（《How To Write A Song Without You》MV，1080p60 / 197.45s / 11847 帧）
+### 60fps 实测（某 MV，1080p60 / 197.45s / 11847 帧）
 
 `track.py --step 10 --max-step 4` 命中率 91.7%、scene 检测 28 个切点；
 `smooth.py --preset F60 --half-cut 24` 得到 flips=0、hf_rms=1.202（原 6.424）、
@@ -74,8 +74,8 @@ max_step=4、travel=11325（−57%），score 1.986 优于 Q5 的 2.986。
 ```bash
 PY=/usr/local/bin/python3
 SK=~/.workbuddy/skills/face-track-vertical-mtv
-$PY $SK/scripts/pipeline.py "/Users/zhuxiaodong/Movies/CapCut/苏小元.mp4" \
-    -o "/Users/zhuxiaodong/Movies/CapCut/苏小元_竖屏720x1000_人脸跟踪_防抖.mp4" \
+$PY $SK/scripts/pipeline.py "<素材目录>/sample.mp4" \
+    -o "<素材目录>/sample_竖屏720x1000_人脸跟踪_防抖.mp4" \
     --grid --plot --t0 400 --t1 440
 ```
 

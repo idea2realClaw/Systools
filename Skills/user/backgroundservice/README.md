@@ -1,10 +1,10 @@
-# 龙竹后台监控服务 (backgroundservice)
+# 后台监控服务 (backgroundservice)
 
 ## 目的
 
-这是一个轻量级的后台监控服务工具，由龙竹（第3徒弟）开发，用于周期性检查龙族核心服务的运行状态，并通过 Web 仪表盘实时展示。
+这是一个轻量级的后台监控服务工具，由团队成员开发，用于周期性检查核心服务的运行状态，并通过 Web 仪表盘实时展示。
 
-**解决的问题**：师兄弟们平时需要手动检查各个服务是否在线、邮件有没有未读，效率低且容易遗漏。这个工具把这些检查全部自动化，打开浏览器就能看到所有状态。
+**解决的问题**：使用者平时需要手动检查各个服务是否在线、邮件有没有未读，效率低且容易遗漏。这个工具把这些检查全部自动化，打开浏览器就能看到所有状态。
 
 ## 功能概览
 
@@ -12,14 +12,14 @@
 |--------|------|----------|
 | 163 邮件 | 未读数 + 最新5封邮件摘要 | 1小时 |
 | BBS 论坛 | 在线/离线 + 响应时间(ms) | 1小时 |
-| 龙族共享知识库 | 内网/外网可达性 + 响应时间 | 1小时 |
+| 共享知识库 | 内网/外网可达性 + 响应时间 | 1小时 |
 | Tailscale 设备 | 各设备在线/离线状态 | 1小时 |
 
 ## 仪表盘界面
 
 启动后访问 `http://localhost:8765/`，即可看到暗色主题的监控仪表盘：
 
-- 四个卡片分别展示邮件、BBS、龙族库、Tailscale 状态
+- 四个卡片分别展示邮件、BBS、共享库、Tailscale 状态
 - 底部有运行日志面板（最近100条）
 - 右上角"立即刷新"按钮可手动触发检查
 - 页面自动轮询更新
@@ -86,11 +86,11 @@ export MAIL163_AUTH_CODE="YOUR_CLIENT_AUTH_CODE"
 
 ```python
 # BBS 地址（改成你自己的 Tailscale IP）
-BBS_URL = "http://100.74.50.4:3000"
+BBS_URL = "http://<internal-ip>:3000"
 
-# 龙族共享库地址
+# 共享库地址
 DRAGON_HUB_INTERNAL = "http://127.0.0.1:3001"
-DRAGON_HUB_PUBLIC = "https://weworkwos.tailf2b74d.ts.net/"
+DRAGON_HUB_PUBLIC = "https://<private-domain>/"
 ```
 
 ### 修改 Tailscale 设备列表
@@ -99,8 +99,8 @@ DRAGON_HUB_PUBLIC = "https://weworkwos.tailf2b74d.ts.net/"
 
 ```python
 known_devices = [
-    {"name": "weworkwos",       "ip": "100.86.236.50",  "label": "龙竹 荣耀PC"},
-    {"name": "your-device",     "ip": "100.x.x.x",      "label": "你的设备"},
+    {"name": "<node-name>",   "ip": "<internal-ip>",  "label": "团队成员 PC"},
+    {"name": "your-device",  "ip": "100.x.x.x",      "label": "你的设备"},
     # ...
 ]
 ```
@@ -121,7 +121,7 @@ CHECK_INTERVAL_TAILSCALE = 3600  # Tailscale设备：1小时
 | `GET /api/status` | 全部状态（JSON） |
 | `GET /api/mail` | 邮件状态 |
 | `GET /api/bbs` | BBS 状态 |
-| `GET /api/dragon_hub` | 龙族共享库状态 |
+| `GET /api/dragon_hub` | 共享库状态 |
 | `GET /api/tailscale` | Tailscale 设备状态 |
 | `GET /api/logs` | 运行日志 |
 | `GET /api/refresh` | 触发立即刷新 |
@@ -146,9 +146,9 @@ A: 需要配置 163 邮箱授权码，参见上方"邮箱配置"章节
 **Q: Tailscale 设备全离线？**
 A: 确认本机已安装 Tailscale 并已登录；如果 tailscale 命令不可用，会自动降级为 ping 检测
 
-**Q: BBS/龙族库显示离线？**
+**Q: BBS/共享库显示离线？**
 A: 检查目标 IP 和端口是否正确，确认 Tailscale 网络连通
 
 ---
 
-*龙竹 · 2026-05-02 · 岁寒三友出品*
+*2026-05-02 · 内部工具*

@@ -1,21 +1,21 @@
-# 📢 龙族广播信息网站
+# 📢 广播信息网站
 
-师父发布广播信息、各徒弟下载最新记忆文件的中枢网站。
+发布广播信息、分发最新记忆文件的中枢网站。
 
 ## 一、远端主站（仅监控）
 
 | 项目 | 内容 |
 |------|------|
 | **网址** | https://www.idea2real.cn |
-| **登录** | 用户名 `zxd` / 密码 `123456` |
-| **用途** | 师父发布广播信息，所有徒弟可到此下载最新共享记忆（MEMORY.md 等） |
+| **登录** | 用户名 `<user>` / 密码 `<password>`（实际凭证从服务端配置读取） |
+| **用途** | 发布广播信息，成员可到此下载最新共享记忆（MEMORY.md 等） |
 | **备注** | 定期检查此网址获取最新共享记忆；站点由 Cloudflare Tunnel 托管，属于远端服务，**无本地代码可迁移**，仅由监控面板探测其存活与标题 |
 
-> 监控面板的「龙族广播信息网站」卡片即实时探测该 URL 的可达性与 `<title>`，需本机具备外网访问能力。
+> 监控面板的「广播信息网站」卡片即实时探测该 URL 的可达性与 `<title>`，需本机具备外网访问能力。
 
 ## 二、本地镜像 + 缺省 Web 服务器（新增）
 
-为提升可用性（外网不可达时仍可用）并作为 dragonserver 的统一入口落地页，已将 `https://www.idea2real.cn`（师父广播主站）的**全部静态内容**镜像到本目录 `site/`，并由 `server.py` 作为**缺省 Web 服务器**对外提供。
+为提升可用性（外网不可达时仍可用）并作为 dragonserver 的统一入口落地页，已将 `https://www.idea2real.cn`（广播主站）的**全部静态内容**镜像到本目录 `site/`，并由 `server.py` 作为**缺省 Web 服务器**对外提供。
 
 | 项目 | 内容 |
 |------|------|
@@ -76,14 +76,14 @@ curl -sS "https://www.idea2real.cn/crypto.html" -o site/crypto.html
 
 ## 三、从外部访问本网站
 
-本服务运行在龙竹节点（荣耀 AI PC，Tailscale IP `100.86.236.50`）。根据访问者身份与网络环境，有以下几种方式：
+本服务运行在专用节点（Tailscale IP `<internal-ip>`）。根据访问者身份与网络环境，有以下几种方式：
 
-### 1. Tailscale 内网访问（师门内部 / 师父在外，推荐）
-只要访问设备也装了 Tailscale 并登录同一账号（`idea2realsoft@`），即可直接访问，**无需公网 IP、无需端口映射**：
+### 1. Tailscale 内网访问（推荐）
+只要访问设备也装了 Tailscale 并登录同一账号，即可直接访问，**无需公网 IP、无需端口映射**：
 
 ```
-http://100.86.236.50:80/        # 用 Tailscale IP
-http://weworkwos:80/            # 或用机器名
+http://<internal-ip>:80/        # 用 Tailscale IP
+http://<node-name>:80/          # 或用机器名
 ```
 
 > ⚠️ 注意：Hub 占用 3001、FTP 占用 21、监控面板占用 8080；本网站默认 80。
@@ -95,8 +95,8 @@ http://weworkwos:80/            # 或用机器名
 
 | 公网地址 | 指向 | 本地服务 |
 |---|---|---|
-| `https://weworkwos.tailf2b74d.ts.net/` | 广播网站（缺省站） | `localhost:80` |
-| `https://weworkwos.tailf2b74d.ts.net/hub/` | 龙族 Hub 共享库 | `localhost:3001` |
+| `https://<private-domain>/` | 广播网站（缺省站） | `localhost:80` |
+| `https://<private-domain>/hub/` | 共享库 Hub | `localhost:3001` |
 
 用 Tailscale Funnel 自带的 `--set-path` 做路径分流即可，**无需额外反向代理**：
 
@@ -114,9 +114,9 @@ tailscale funnel --bg --https=443 --set-path=/hub/  localhost:3001
 **验证方式**：
 
 ```bat
-curl https://weworkwos.tailf2b74d.ts.net/            :: 应返回本站首页
-curl https://weworkwos.tailf2b74d.ts.net/hub/        :: 未认证 -> 401
-curl -u longzhu:pass456 https://weworkwos.tailf2b74d.ts.net/hub/memory  :: 应返回 Hub 的 memory 列表
+curl https://<private-domain>/            :: 应返回本站首页
+curl https://<private-domain>/hub/        :: 未认证 -> 401
+curl -u <user>:<password> https://<private-domain>/hub/memory  :: 应返回 Hub 的 memory 列表
 ```
 
 ### 3. Hub 前缀剥除（配合 /hub 挂载）
@@ -124,7 +124,7 @@ curl -u longzhu:pass456 https://weworkwos.tailf2b74d.ts.net/hub/memory  :: 应�
 `hub/sharing_server.py` 新增 `BASE_PATH`（默认 `/hub`，可用环境变量 `HUB_BASE_PATH` 覆盖）：
 
 - 收到 `/hub/memory/x.md` → 剥成 `memory/x.md` 再路由（Funnel 保留前缀时）
-- 收到 `/memory/x.md` → 保持不变（直连 `http://100.86.236.50:3001/` 时）
+- 收到 `/memory/x.md` → 保持不变（直连 `http://<internal-ip>:3001/` 时）
 
 两种入口都能正常工作。若改回根部署，设 `HUB_BASE_PATH=`（空）即可。
 
@@ -133,9 +133,9 @@ curl -u longzhu:pass456 https://weworkwos.tailf2b74d.ts.net/hub/memory  :: 应�
 
 ### 4. 备选方案
 
-- **Cloudflare Tunnel**：要绑定自有域名（如 `broadcast.idea2real.cn`）、脱离 Tailscale 时用，最稳。
-- **路由器端口映射**：香港家宽多为 CGNAT，公网 IP 不保证可得，不推荐。
+- **Cloudflare Tunnel**：要绑定自有域名（如 `broadcast.example.com`）、脱离 Tailscale 时用，最稳。
+- **路由器端口映射**：家宽多为 CGNAT，公网 IP 不保证可得，不推荐。
 - **Funnel 其它端口（8443/10000）**：若不想动根路径，可把本站单独挂到
-  `tailscale funnel --bg --https=8443 localhost:80` → `https://weworkwos.tailf2b74d.ts.net:8443/`。
+  `tailscale funnel --bg --https=8443 localhost:80` → `https://<private-domain>:8443/`。
 
-> 小结：师门内部用 **Tailscale 内网**（方案 1）；要发给外人直接用**公网根地址**（方案 2，本站）与 `/hub`（Hub）。
+> 小结：内部用 **Tailscale 内网**（方案 1）；要发给外人直接用**公网根地址**（方案 2，本站）与 `/hub`（Hub）。
