@@ -177,6 +177,8 @@ const PALETTE = {
 
 const SITE = {
   cn: [
+    // 在线视频：url 由 resolve_video.py 启动时 curl 探测后写入（取第一个返回 200 的站）
+    { cat: 'video', icon: '📡', name: '在线视频', url: 'https://www.kubb.tv/' },
     { cat: 'video', icon: '📺', name: '哔哩哔哩', url: 'https://www.bilibili.com' },
     { cat: 'video', icon: '🎬', name: '腾讯视频', url: 'https://v.qq.com' },
     { cat: 'video', icon: '📼', name: '爱奇艺', url: 'https://www.iqiyi.com' },
