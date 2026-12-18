@@ -26,18 +26,21 @@ import json
 import re
 import subprocess
 import sys
-import tempfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
-HERE = Path(__file__).resolve().parent
+# 本脚本位于 <仓库根>/dragonserver/webui/，向上三级即仓库根。
+# 写回目标在 <仓库根>/onenet/ 下的两份页面；候选池与脚本同目录（webui）。
+WEBUI_DIR = Path(__file__).resolve().parent
+REPO_ROOT = WEBUI_DIR.parent.parent
+ONENET_DIR = REPO_ROOT / "onenet"
 PAGES = [
-    HERE / "index.html",
-    HERE / "android" / "app" / "src" / "main" / "assets" / "index.html",
+    ONENET_DIR / "index.html",
+    ONENET_DIR / "android" / "app" / "src" / "main" / "assets" / "index.html",
 ]
-POOL_FILE = HERE / "video_domains.json"
+POOL_FILE = WEBUI_DIR / "video_domains.json"
 
 # 初始种子：当前主域 + 历史域群 + 曾一起探测过的备选视频站
 SEED_DOMAINS = [
@@ -90,20 +93,26 @@ def now_iso() -> str:
 
 
 def http_get(url: str, timeout: int = 12) -> tuple[str, int]:
-    """返回 (正文, HTTP 状态码)；失败返回 ('', 0)。"""
-    with tempfile.NamedTemporaryFile(prefix="onenet_", suffix=".html", delete=True) as tmp:
-        try:
-            proc = subprocess.run(
-                ["curl", "-sS", "-L", "-A", UA, "-m", str(timeout),
-                 "-o", tmp.name, "-w", "%{http_code}", url],
-                capture_output=True, text=True, timeout=timeout + 4,
-            )
-            code = proc.stdout.strip()
-            if code != "200":
-                return "", int(code) if code.isdigit() else 0
-            return Path(tmp.name).read_text(encoding="utf-8", errors="ignore"), 200
-        except Exception:  # noqa: BLE001 - 任何网络异常都视为不可用
-            return "", 0
+    """返回 (正文, HTTP 状态码)；失败返回 ('', 0)。
+
+    直接用 curl 输出到 stdout（不落临时文件）：Windows 节点上
+    NamedTemporaryFile(delete=True) 会独占文件导致 curl -o 写入失败。
+    """
+    try:
+        proc = subprocess.run(
+            ["curl", "-sS", "-L", "-A", UA, "-m", str(timeout),
+             "-w", "\n%{http_code}", url],
+            capture_output=True, timeout=timeout + 4,
+        )
+        raw = proc.stdout
+        code_line = raw.rsplit(b"\n", 1)[-1].strip().decode("ascii", "ignore")
+        body = raw.rsplit(b"\n", 1)[0] if b"\n" in raw else b""
+        code = int(code_line) if code_line.isdigit() else 0
+        if code != 200:
+            return "", code
+        return body.decode("utf-8", "ignore"), 200
+    except Exception:  # noqa: BLE001 - 任何网络异常都视为不可用
+        return "", 0
 
 
 def extract_host(value: str) -> str | None:
@@ -149,18 +158,12 @@ def discover_from_ct(pool_domains: list[str]) -> set[str]:
     found: set[str] = set()
     for brand in CT_BRANDS:
         try:
-            proc = subprocess.run(
-                ["curl", "-sS", "-m", "15", "-o", "/dev/null", "-w", "%{http_code}",
-                 f"https://crt.sh/?q={brand}&output=json"],
-                capture_output=True, text=True, timeout=18,
-            )
-            if proc.stdout.strip() != "200":
-                continue
+            # 一次请求拿正文，Windows/Mac 通用（不再用 -o /dev/null）。
             data = subprocess.run(
                 ["curl", "-sS", "-m", "15", f"https://crt.sh/?q={brand}&output=json"],
-                capture_output=True, text=True, timeout=18,
+                capture_output=True, timeout=18,
             )
-            records = json.loads(data.stdout)
+            records = json.loads(data.stdout.decode("utf-8", "ignore"))
             for record in records:
                 for name in record.get("name_value", "").split("\n"):
                     name = name.strip().lstrip("*.")

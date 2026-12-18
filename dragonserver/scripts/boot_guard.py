@@ -277,37 +277,65 @@ VIX_UPDATER = Path(r"D:\Github\VixFutures\scripts\update_node.py")
 VIX_MARKER = TMP / "vixfutures.last_run"
 VIX_HOUR = 10
 
+# onenet 在线视频域名迁移追踪：每天 02:00 后跑一次，择优写回两份 index.html。
+ONENET_TRACKER = ROOT / "webui" / "resolve_video.py"
+ONENET_MARKER = TMP / "onenet_tracker.last_run"
+ONENET_HOUR = 2
+
 
 def run_daily_jobs() -> None:
-    """跨天且过了设定时间跑一次 VIX 更新；按日期标记去重，同一天只跑一次。"""
-    if not VIX_UPDATER.is_file():
-        return
+    """跨天且过了设定时间跑一次每日任务；按日期标记去重，同一天只跑一次。"""
     now = datetime.now()
-    if now.hour < VIX_HOUR:
-        return
     today = now.strftime("%Y-%m-%d")
-    try:
-        last = VIX_MARKER.read_text(encoding="ascii").strip()
-    except Exception:
-        last = ""
-    if last == today:
-        return
-    try:
-        VIX_MARKER.write_text(today, encoding="ascii")
-    except Exception:
-        pass
-    log(f"[DAILY] VIX futures update start (last={last or 'never'})")
-    try:
-        result = subprocess.run(
-            [str(PY_MAIN), str(VIX_UPDATER)],
-            cwd=str(VIX_UPDATER.parent.parent),
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            text=True, timeout=420, env=service_env(),
-        )
-        lines = [ln for ln in (result.stdout or "").splitlines() if ln.strip()]
-        log(f"[DAILY] VIX exit={result.returncode} | " + " | ".join(lines[-3:]))
-    except Exception as e:
-        log(f"[DAILY] VIX error {type(e).__name__}: {e}")
+
+    # VIX 期货结构曲线更新（10:00 后）
+    if VIX_UPDATER.is_file() and now.hour >= VIX_HOUR:
+        try:
+            last = VIX_MARKER.read_text(encoding="ascii").strip()
+        except Exception:
+            last = ""
+        if last != today:
+            try:
+                VIX_MARKER.write_text(today, encoding="ascii")
+            except Exception:
+                pass
+            log(f"[DAILY] VIX futures update start (last={last or 'never'})")
+            try:
+                result = subprocess.run(
+                    [str(PY_MAIN), str(VIX_UPDATER)],
+                    cwd=str(VIX_UPDATER.parent.parent),
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                    text=True, timeout=420, env=service_env(),
+                )
+                lines = [ln for ln in (result.stdout or "").splitlines() if ln.strip()]
+                log(f"[DAILY] VIX exit={result.returncode} | " + " | ".join(lines[-3:]))
+            except Exception as e:
+                log(f"[DAILY] VIX error {type(e).__name__}: {e}")
+
+    # onenet 在线视频域名迁移追踪（02:00 后）
+    if ONENET_TRACKER.is_file() and now.hour >= ONENET_HOUR:
+        try:
+            last = ONENET_MARKER.read_text(encoding="ascii").strip()
+        except Exception:
+            last = ""
+        if last != today:
+            try:
+                ONENET_MARKER.write_text(today, encoding="ascii")
+            except Exception:
+                pass
+            log(f"[DAILY] onenet video tracker start (last={last or 'never'})")
+            try:
+                result = subprocess.run(
+                    [str(PY_MAIN), str(ONENET_TRACKER), "--json"],
+                    cwd=str(ONENET_TRACKER.parent),
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                    text=True, timeout=600, env=service_env(),
+                )
+                lines = [ln for ln in (result.stdout or "").splitlines() if ln.strip()]
+                summary = next((ln for ln in lines if ln.startswith("SUMMARY_JSON=")), "")
+                log(f"[DAILY] onenet tracker exit={result.returncode} | {summary or ' | '.join(lines[-3:])}")
+            except Exception as e:
+                log(f"[DAILY] onenet tracker error {type(e).__name__}: {e}")
 
 
 def main() -> int:
