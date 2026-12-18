@@ -278,7 +278,8 @@ VIX_MARKER = TMP / "vixfutures.last_run"
 VIX_HOUR = 10
 
 # onenet 在线视频域名迁移追踪：每天 02:00 后跑一次，择优写回两份 index.html。
-ONENET_TRACKER = ROOT / "webui" / "resolve_video.py"
+# ROOT = <repo>/dragonserver，onenet 在仓库根下，故取 ROOT.parent / "onenet"。
+ONENET_TRACKER = ROOT.parent / "onenet" / "resolve_video.py"
 ONENET_MARKER = TMP / "onenet_tracker.last_run"
 ONENET_HOUR = 2
 

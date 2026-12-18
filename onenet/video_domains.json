@@ -1,17 +1,17 @@
 {
-  "updated": "2026-12-18T13:59:29+08:00",
+  "updated": "2026-12-18T14:01:46+08:00",
   "current": "https://www.kubb.tv/",
   "domains": {
     "www.kubb.tv": {
       "first_seen": "2026-12-18T11:00:29+08:00",
-      "last_seen": "2026-12-18T13:59:29+08:00",
-      "hits": 2,
+      "last_seen": "2026-12-18T14:01:46+08:00",
+      "hits": 3,
       "sources": [
         "seed",
         "www.yifan.tv"
       ],
       "alive": true,
-      "last_ok": "2026-12-18T13:59:29+08:00"
+      "last_ok": "2026-12-18T14:01:46+08:00"
     },
     "www.yifan.tv": {
       "first_seen": "2026-12-18T11:00:29+08:00",
@@ -21,7 +21,7 @@
         "seed"
       ],
       "alive": true,
-      "last_ok": "2026-12-18T13:59:29+08:00"
+      "last_ok": "2026-12-18T14:01:46+08:00"
     },
     "www.iyf.tv": {
       "first_seen": "2026-12-18T11:00:29+08:00",

@@ -31,16 +31,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
-# 本脚本位于 <仓库根>/dragonserver/webui/，向上三级即仓库根。
-# 写回目标在 <仓库根>/onenet/ 下的两份页面；候选池与脚本同目录（webui）。
-WEBUI_DIR = Path(__file__).resolve().parent
-REPO_ROOT = WEBUI_DIR.parent.parent
-ONENET_DIR = REPO_ROOT / "onenet"
+# 脚本与候选池、两份页面都在 onenet/ 目录内，路径基于脚本所在目录。
+HERE = Path(__file__).resolve().parent
 PAGES = [
-    ONENET_DIR / "index.html",
-    ONENET_DIR / "android" / "app" / "src" / "main" / "assets" / "index.html",
+    HERE / "index.html",
+    HERE / "android" / "app" / "src" / "main" / "assets" / "index.html",
 ]
-POOL_FILE = WEBUI_DIR / "video_domains.json"
+POOL_FILE = HERE / "video_domains.json"
 
 # 初始种子：当前主域 + 历史域群 + 曾一起探测过的备选视频站
 SEED_DOMAINS = [
